@@ -4,6 +4,8 @@
 //   npm run rate                    # preview
 //   npm run rate -- --write         # save to data/eloRatings.json
 //   npm run rate -- --all-versions  # also count games from older versions of reworked bots
+//   npm run rate -- --write --engine 2   # rate the games played on engine version 2 (after an engine
+//                                        # change, before the re-rating tournament has run)
 //
 // "±" is one standard error: the true rating is within about twice that of the number shown, 95% of
 // the time. Bots marked "no games" haven't played in their current version and keep their old rating.
@@ -12,6 +14,10 @@ const { computeRatings, saveRatings, FLOOR } = require('../src/ai/botRatings')
 const args = process.argv.slice(2)
 const write = args.includes('--write')
 const allVersions = args.includes('--all-versions')
+// Bot versions hash the engine by its ENGINE_VERSION, so pretending to be an older engine makes
+// exactly the games played on it count as "current" again.
+const engineArg = args.indexOf('--engine')
+if(engineArg >= 0) require('../src/ai/engine').ENGINE_VERSION = +args[engineArg + 1]
 
 const result = computeRatings({ allVersions })
 console.log(`Games used: ${result.gamesUsed}${result.gamesSkipped ? `  (skipped ${result.gamesSkipped} from older bot versions or removed bots${allVersions ? '' : ' - see --all-versions'})` : ''}`)

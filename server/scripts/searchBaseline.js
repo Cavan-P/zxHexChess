@@ -11,7 +11,7 @@
 // test/searchBaseline.test.js runs the comparison as part of npm test.
 const fs = require('fs')
 const path = require('path')
-const { iterativeDeepening, evaluateWeighted, searchStats, PRESET_WEIGHTS } = require('../src/ai/engine')
+const { iterativeDeepening, evaluateWeighted, searchStats, PRESET_WEIGHTS, ENGINE_VERSION, DEFAULT_STRONG_FEATURES } = require('../src/ai/engine')
 const { parseFen } = require('../src/game/moves')
 const { readEvolvedBot } = require('../src/ai/evolve')
 const { samplePositions } = require('./evalBaseline')
@@ -32,10 +32,10 @@ const pickPositions = _ => {
 
 // Two setups that cover both evaluation paths and both search modes:
 //   ada    - a frozen Ada snapshot (extended evaluation terms), searched like a strong bot (check
-//            extensions, late move reductions, quiescence)
+//            extensions, late move reductions, quiescence, DEFAULT_STRONG_FEATURES)
 //   master - the hand-made master preset, plain alpha-beta + quiescence
 const SETUPS = {
-    ada: { depth: 4, weights: _ => readEvolvedBot('adaKesslerV4').genome, opts: w => ({ variety: 0, extendChecks: true, prune: 'lmr', checkBonus: w.checkBonus }) },
+    ada: { depth: 4, weights: _ => readEvolvedBot('adaKesslerV4').genome, opts: w => ({ variety: 0, extendChecks: true, prune: 'lmr', checkBonus: w.checkBonus, features: DEFAULT_STRONG_FEATURES }) },
     master: { depth: 3, weights: _ => PRESET_WEIGHTS.master, opts: _ => ({ variety: 0, extendChecks: false, prune: false }) }
 }
 
@@ -83,10 +83,19 @@ module.exports = { run, compare, FIXTURE }
 
 if(require.main == module){
     if(process.argv.includes('--write')){
-        const positions = pickPositions()
+        // Re-recording is how a deliberate behaviour change is accepted, and a behaviour change must
+        // come with a new ENGINE_VERSION (so bot version tags change and old games stop counting).
+        const previous = fs.existsSync(FIXTURE) ? JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) : null
+        const positions = previous?.positions || pickPositions()
         const results = run(positions)
         const strip = r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.map(({ move, evals }) => ({ move, evals }))]))
-        fs.writeFileSync(FIXTURE, JSON.stringify({ positions, results: strip(results) }, null, 1) + '\n')
+        if(previous && compare(previous, results).length && previous.engineVersion == ENGINE_VERSION){
+            console.error(`The search behaves differently from the baseline, but ENGINE_VERSION is still ${ENGINE_VERSION}.`)
+            console.error('If the change is meant to alter play, bump ENGINE_VERSION in src/ai/engine.js and re-run with --write.')
+            console.error('If it was only meant to be faster, it\'s a bug: run without --write to see which positions differ.')
+            process.exit(1)
+        }
+        fs.writeFileSync(FIXTURE, JSON.stringify({ engineVersion: ENGINE_VERSION, positions, results: strip(results) }, null, 1) + '\n')
         for(const [name, rs] of Object.entries(results)) console.log(`${name}: ${rs.reduce((a, r) => a + r.evals, 0).toLocaleString()} evals in ${rs.reduce((a, r) => a + r.ms, 0)} ms`)
         console.log(`Wrote ${FIXTURE}`)
     }

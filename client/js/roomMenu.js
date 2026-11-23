@@ -47,7 +47,10 @@ const renderBotCard = (bot, { selected = false, compact = false, beaten = false,
 
     const body = el('span', 'min-w-0 flex-1')
     const top = el('span', 'flex items-center justify-between gap-2')
-    const botName = el('span', 'truncate font-semibold text-(--text-strong)')
+    // Compact grids are narrow: wrap the name rather than cut it off, or "Ada Kessler" and
+    // "Ada Kessler v2" look identical.
+    const botName = el('span', `${compact ? 'min-w-0 break-words leading-tight' : 'truncate'} font-semibold text-(--text-strong)`)
+    card.title = bot.name
     botName.append(...[titleBadge(bot.title), document.createTextNode(bot.name)].filter(Boolean))
     top.append(botName, el('span', 'elo-badge', String(bot.elo)))
     body.append(top)

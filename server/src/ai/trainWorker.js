@@ -12,7 +12,7 @@ const other = c => c == 'white' ? 'black' : 'white'
 // Sleeps this worker thread (it has nothing else to do) - used for the lab's "watchable" pace.
 const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
-parentPort.on('message', ({ jobId, white, black, whiteBot, blackBot, depth, timeMs, quiescence = false, maxPlies, noProgressLimit, paceMs = 0, botTimeMs }) => {
+parentPort.on('message', ({ jobId, white, black, whiteBot, blackBot, depth, timeMs, quiescence = false, maxPlies, noProgressLimit, paceMs = 0, botTimeMs, whiteFeatures = null, blackFeatures = null }) => {
     try {
         const game = new GameState()
         const player = genome => state => searchBot({
@@ -21,12 +21,14 @@ parentPort.on('message', ({ jobId, white, black, whiteBot, blackBot, depth, time
         })
         // botTimeMs: play an evolved bot with its own weights and depth but a different time per move
         // (faster A/B matches).
-        const bot = id => {
+        // features: search experiments for this side (see engine.js SEARCH_FEATURES), from match.js --features.
+        const bot = (id, features) => {
             const evolved = botTimeMs && readEvolvedBot(id)
             if(evolved) return state => searchBot({
-                ...state, maxDepth: evolved.playDepth || 8, timeLimitMs: botTimeMs, quiescence: true, checkBonus: evolved.genome.checkBonus,
+                ...state, maxDepth: evolved.playDepth || 8, timeLimitMs: botTimeMs, quiescence: true, checkBonus: evolved.genome.checkBonus, features,
                 evaluate: (board, color, ep, toMove) => evaluateWeighted(board, color, ep, evolved.genome, toMove)
             })
+            if(features) throw new Error(`Search features only apply to trained bots played with --seconds (${id})`)
             // Rescan once for bots added since this thread started (e.g. freshly trained ones).
             if(!botManager.getBotByName(id)) botManager.reload()
             const play = botManager.getBotByName(id)
@@ -34,7 +36,7 @@ parentPort.on('message', ({ jobId, white, black, whiteBot, blackBot, depth, time
             return play
         }
         const players = whiteBot
-            ? { white: bot(whiteBot), black: bot(blackBot) }
+            ? { white: bot(whiteBot, whiteFeatures), black: bot(blackBot, blackFeatures) }
             : { white: player(white), black: player(black) }
         let result = null
 

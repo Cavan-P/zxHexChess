@@ -15,12 +15,21 @@ const argv = process.argv.slice(2)
 const secIdx = argv.indexOf('--seconds')
 const botTimeMs = secIdx >= 0 ? Math.round(Math.min(60, Math.max(0.1, +argv[secIdx + 1] || 1)) * 1000) : undefined
 if(secIdx >= 0) argv.splice(secIdx, 2)
+// --features '{"pvs":true}': search experiments (engine.js SEARCH_FEATURES) switched on for side A only,
+// so `npm run match -- adaKessler adaKessler 200 --seconds 0.5 --features '{"pvs":true}'` measures one
+// change against the unchanged engine. Needs --seconds (it applies to trained bots' searches).
+const featIdx = argv.indexOf('--features')
+const featuresA = featIdx >= 0 ? JSON.parse(argv[featIdx + 1]) : null
+if(featIdx >= 0) argv.splice(featIdx, 2)
+if(featuresA && !botTimeMs){ console.error('--features needs --seconds'); process.exit(1) }
 const [idA, idB, gamesArg = '100'] = argv
 const games = Math.max(2, Math.floor(+gamesArg) || 100)
 if(!idA || !idB) { console.error('Usage: npm run match -- <botA> <botB> [games=100]'); process.exit(1) }
 for(const id of [idA, idB]) if(!botManager.hasBot(id)) { console.error(`Unknown bot: ${id}`); process.exit(1) }
 
-const name = id => botManager.getBotList().find(b => b.id == id)?.name || id
+const baseName = id => botManager.getBotList().find(b => b.id == id)?.name || id
+const nameA = featuresA ? `${baseName(idA)} [${Object.keys(featuresA).filter(k => featuresA[k]).join('+')}]` : baseName(idA)
+const name = id => id == idA ? nameA : baseName(id)
 const eloFromScore = s => s <= 0 ? -Infinity : s >= 1 ? Infinity : -400 * Math.log10(1 / s - 1)
 const fmt = e => !isFinite(e) ? (e > 0 ? '+inf' : '-inf') : `${e >= 0 ? '+' : ''}${Math.round(e)}`
 
@@ -30,19 +39,23 @@ let played = 0
 const started = Date.now()
 
 const main = async _ => {
-    console.log(`${name(idA)} vs ${name(idB)}: ${games} games, colours alternating, ${POOL_SIZE} at a time${botTimeMs ? `, ${botTimeMs / 1000} s per move` : ''}\n`)
+    console.log(`${nameA} vs ${baseName(idB)}: ${games} games, colours alternating, ${POOL_SIZE} at a time${botTimeMs ? `, ${botTimeMs / 1000} s per move` : ''}\n`)
 
     await Promise.all(Array.from({ length: games }, async (_, g) => {
-        const [white, black] = g % 2 == 0 ? [idA, idB] : [idB, idA]
-        const { result } = await playTrainingGame({ whiteBot: white, blackBot: black, maxPlies: 300, noProgressLimit: 100, botTimeMs })
-        const winner = result.winner && (result.winner == 'white' ? white : black)
-        if(!winner) tally.draw++
-        else if(winner == idA) tally.win++
+        // A plays White in even games. Results are credited by colour, so A and B can be the same bot.
+        const aWhite = g % 2 == 0
+        const [white, black] = aWhite ? [idA, idB] : [idB, idA]
+        const { result } = await playTrainingGame({ whiteBot: white, blackBot: black, maxPlies: 300, noProgressLimit: 100, botTimeMs,
+            whiteFeatures: aWhite ? featuresA : null, blackFeatures: aWhite ? null : featuresA })
+        const aWon = result.winner && (result.winner == 'white') == aWhite
+        const winner = result.winner && (aWon ? idA : idB)
+        if(!result.winner) tally.draw++
+        else if(aWon) tally.win++
         else tally.loss++
         reasons[result.reason] = (reasons[result.reason] || 0) + 1
         played++
         const score = (tally.win + tally.draw / 2) / played
-        console.log(`[${played}/${games}] ${name(white)} (W) vs ${name(black)} (B): ${winner ? `${name(winner)} wins` : 'draw'} (${result.reason})   running: +${tally.win} =${tally.draw} -${tally.loss} (${(score * 100).toFixed(1)}%)`)
+        console.log(`[${played}/${games}] ${aWhite ? nameA : baseName(white)} (W) vs ${aWhite ? baseName(black) : nameA} (B): ${winner ? `${aWon ? nameA : baseName(idB)} wins` : 'draw'} (${result.reason})   running: +${tally.win} =${tally.draw} -${tally.loss} (${(score * 100).toFixed(1)}%)`)
     }))
 
     const n = played

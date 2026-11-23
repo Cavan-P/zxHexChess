@@ -12,7 +12,10 @@
     "tune": "node scripts/texelTune.js",
     "train": "node scripts/train.js",
     "overnight": "node scripts/overnight.js",
-    "rate": "node scripts/rateBots.js"
+    "rate": "node scripts/rateBots.js",
+    "linear-tune": "node scripts/linearTune.js",
+    "label": "node scripts/labelPositions.js",
+    "iterate": "node scripts/iterate.js"
   },
   "keywords": [],
   "author": "",

@@ -1,5 +1,6 @@
 const { parseFen, boardToFen, generateFilteredLegals, isKingAttacked, promotionCells } = require('../game/moves')
-const { fastMoves, collectCovers, rookRays, bishopRays, knightJumps, kingSteps, pawnCaptures, pawnForward } = require('./fastMoves')
+const { fastMoves, rookRays, bishopRays, queenRays, knightJumps, kingSteps, pawnCaptures, pawnForward, pawnDouble } = require('./fastMoves')
+const { evaluateLinear } = require('./linearEval')
 
 const pieceValues = {
     p: 1,
@@ -9,6 +10,13 @@ const pieceValues = {
     q: 9,
     k: 0
 }
+
+// The engine's BEHAVIOUR version. Bump it whenever a change makes any bot play differently (new
+// search feature, evaluation change, bug fix); leave it alone for pure speed-ups that give identical
+// results. Bot version tags (botVersion.js) use this number instead of this file's contents, so
+// speed work doesn't throw away every logged game. test/searchBaseline.test.js enforces it: a
+// re-recorded baseline must come with a new ENGINE_VERSION.
+const ENGINE_VERSION = 3   // 2: strong bots search with DEFAULT_STRONG_FEATURES; 3: pawns promote inside the search
 
 const MATE = 10000000
 const CHECK_BONUS = 2
@@ -21,6 +29,66 @@ const other = c => c == 'white' ? 'black' : 'white'
 const LOWER = { p: 'p', n: 'n', b: 'b', r: 'r', q: 'q', k: 'k', P: 'p', N: 'n', B: 'b', R: 'r', Q: 'q', K: 'k' }
 // Scratch space for collectCovers (a queen covers at most ~30 cells). Evaluation is never re-entered.
 const coverBuf = new Int16Array(128)
+
+// ---- Typed snapshot of the board, taken once at the start of each evaluation ----
+// The evaluation walks the board several times (attack maps, material, pawn structure...). Reading
+// piece types and colours from two small typed arrays is much cheaper than going through the cell
+// objects and comparing strings every time.
+const TYPE_CODE = { p: 1, n: 2, b: 3, r: 4, q: 5, k: 6, P: 1, N: 2, B: 3, R: 4, Q: 5, K: 6 }
+const LETTER = ['', 'p', 'n', 'b', 'r', 'q', 'k']
+const PHASE_BY_TYPE = [0, 0, 3, 3, 5, 9, 0]       // same as PHASE_VALUES below, by type code
+const WHITE = 1, BLACK = 2
+const sqType = new Uint8Array(91)                  // 0 = empty, else a TYPE_CODE
+const sqColor = new Uint8Array(91)                 // 0 = empty, WHITE or BLACK
+let snapWhiteKing = -1, snapBlackKing = -1, snapPhaseOfficers = 0
+const snapshotBoard = board => {
+    snapWhiteKing = snapBlackKing = -1
+    let officers = 0
+    for(let i = 0; i < board.length; i++){
+        const cell = board[i], p = cell.piece
+        if(!p){ sqType[i] = 0; sqColor[i] = 0; continue }
+        const t = TYPE_CODE[p]
+        sqType[i] = t
+        sqColor[i] = cell.color == 'white' ? WHITE : BLACK
+        officers += PHASE_BY_TYPE[t]
+        if(p == 'K') snapWhiteKing = i
+        else if(p == 'k') snapBlackKing = i
+    }
+    snapPhaseOfficers = officers
+}
+
+// Every cell piece `i` covers (attacks or guards, treating all other pieces as capturable), written
+// into `out`; returns how many. Same cells as fastMoves.forEachCover, read from the snapshot.
+const collectCovers = (i, lower, color, enPassant, out) => {
+    let n = 0
+    switch(lower){
+        case 'p': {
+            const f = pawnForward[color][i]
+            if(f >= 0 && !sqType[f]){
+                out[n++] = f
+                const d = pawnDouble[color][i]
+                if(d >= 0 && !sqType[d]) out[n++] = d
+            }
+            const caps = pawnCaptures[color][i]
+            for(let k = 0; k < caps.length; k++) if(sqType[caps[k]]) out[n++] = caps[k]
+            if(enPassant && enPassant.color != color){
+                for(let k = 0; k < caps.length; k++) if(caps[k] == enPassant.captureCell) out[n++] = caps[k]
+            }
+            return n
+        }
+        case 'n': { const js = knightJumps[i]; for(let k = 0; k < js.length; k++) out[n++] = js[k]; return n }
+        case 'k': { const js = kingSteps[i]; for(let k = 0; k < js.length; k++) out[n++] = js[k]; return n }
+        case 'r': case 'b': case 'q': {
+            const rays = lower == 'r' ? rookRays[i] : lower == 'b' ? bishopRays[i] : queenRays[i]
+            for(let r = 0; r < rays.length; r++){
+                const ray = rays[r]
+                for(let k = 0; k < ray.length; k++){ const j = ray[k]; out[n++] = j; if(sqType[j]) break }
+            }
+            return n
+        }
+    }
+    return n
+}
 
 // One pass over the board: for each side, which cells it covers (attacks or defends) and the
 // value of its cheapest piece covering each cell, plus how many moves it has. Moves are generated
@@ -39,19 +107,20 @@ const coverageMap = (board, enPassant, values) => {
     const mobility = { white: 0, black: 0 }
 
     for(let i = 0; i < board.length; i++){
-        const cell = board[i]
-        if(!cell?.piece) continue
+        const t = sqType[i]
+        if(!t) continue
 
-        const color = cell.color
-        const lower = LOWER[cell.piece]
+        const code = sqColor[i]
+        const color = code == WHITE ? 'white' : 'black'
+        const lower = LETTER[t]
         const value = lower == 'k' ? 100 : (values[lower] || 0)
         const covers = cheapest[color]
 
-        const n = collectCovers(board, i, lower, color, enPassant, coverBuf)
+        const n = collectCovers(i, lower, color, enPassant, coverBuf)
         let moves = 0
         for(let k = 0; k < n; k++){
             const to = coverBuf[k]
-            if(board[to].color != color) moves++
+            if(sqColor[to] != code) moves++
             if(value < covers[to]) covers[to] = value
         }
         mobility[color] += moves
@@ -122,7 +191,8 @@ const KING_DANGER_CAP = 20
 const PHASE_VALUES = { n: 3, b: 3, r: 5, q: 9 }
 const START_OFFICERS = 2 * (9 + 2 * 5 + 3 * 3 + 2 * 3)
 
-// 1 = all officers on the board (middlegame), 0 = none left (pure endgame).
+// 1 = all officers on the board (middlegame), 0 = none left (pure endgame). The evaluation reads it
+// from the snapshot (snapPhaseOfficers) instead; this stays for anything else that needs it.
 const gamePhase = board => {
     let officers = 0
     for(let i = 0; i < board.length; i++){
@@ -145,29 +215,27 @@ const coverageMapExtended = (board, enPassant, values) => {
     for(const c of ['white', 'black']){ const m = mobByType[c]; m.p = m.n = m.b = m.r = m.q = m.k = 0; zoneUnits[c] = 0 }
 
     zoneMarks.fill(0)
-    for(let i = 0; i < board.length; i++){
-        const p = board[i].piece
-        if(p == 'K') for(const j of kingZone[i]) zoneMarks[j] |= 1
-        else if(p == 'k') for(const j of kingZone[i]) zoneMarks[j] |= 2
-    }
+    if(snapWhiteKing >= 0) for(const j of kingZone[snapWhiteKing]) zoneMarks[j] |= 1
+    if(snapBlackKing >= 0) for(const j of kingZone[snapBlackKing]) zoneMarks[j] |= 2
 
     for(let i = 0; i < board.length; i++){
-        const cell = board[i]
-        if(!cell?.piece) continue
+        const t = sqType[i]
+        if(!t) continue
 
-        const color = cell.color
-        const lower = LOWER[cell.piece]
+        const code = sqColor[i]
+        const color = code == WHITE ? 'white' : 'black'
+        const lower = LETTER[t]
         const value = lower == 'k' ? 100 : (values[lower] || 0)
         const covers = cheapest[color]
         const enemyZone = color == 'white' ? 2 : 1
         const units = ATTACK_UNITS[lower]
         let zoneHits = 0
 
-        const n = collectCovers(board, i, lower, color, enPassant, coverBuf)
+        const n = collectCovers(i, lower, color, enPassant, coverBuf)
         let moves = 0
         for(let k = 0; k < n; k++){
             const to = coverBuf[k]
-            if(board[to].color != color) moves++
+            if(sqColor[to] != code) moves++
             if(value < covers[to]) covers[to] = value
             if(zoneMarks[to] & enemyZone) zoneHits++
         }
@@ -232,18 +300,24 @@ const DEFAULT_WEIGHTS = {
 // opponent's most exposed piece, while its own exposed pieces aren't lost yet - it can still move
 // them. Without it, the evaluator assumes the opponent moves next (the old behaviour).
 const evaluateWeighted = (board, maximizingColor, enPassant, weights, toMove = other(maximizingColor)) => {
+    // Genomes made by the gradient tuner carry a whole different, linear evaluation (linearEval.js).
+    if(weights.linear){
+        const baseWhite = weights.base ? evaluateWeighted(board, 'white', enPassant, weights.base, toMove) : 0
+        return evaluateLinear(board, maximizingColor, weights.linear, toMove, baseWhite)
+    }
     let score = 0
 
     // Genomes with the newer knobs get the extended evaluation; every other weights object (all the
     // hand-written tiers, Ada v1) runs exactly the original code below - see test/evalBaseline.test.js.
     const cw = compileWeights(weights)
     const ext = cw.extended
+    snapshotBoard(board)
     let pv = weights.pieceValues
     let pawnAdvance = weights.pawnAdvanceWeight ?? 0.03
     let passedW = cw.passedPawnWeight
     let phase = 1
     if(ext){
-        phase = gamePhase(board)
+        phase = Math.min(1, snapPhaseOfficers / START_OFFICERS)
         if(cw.end){
             // Tapered evaluation: blend midgame and endgame values by how much material is left.
             const mid = weights.pieceValues, end = cw.end.pieceValues || mid, out = cw.pv, f = 1 - phase
@@ -260,9 +334,6 @@ const evaluateWeighted = (board, maximizingColor, enPassant, weights, toMove = o
 
     const { cheapest, mobility, mobByType, zoneUnits } = ext ? coverageMapExtended(board, enPassant, weights.pieceValues) : coverageMap(board, enPassant, weights.pieceValues)
     const enemyColor = other(maximizingColor)
-    const worstExposure = { white: 0, black: 0 }
-    const material = { white: 0, black: 0 }        // everything but kings
-    const officers = { white: 0, black: 0 }        // everything but kings and pawns
     const kings = {}
     const kingCells = {}
 
@@ -270,41 +341,57 @@ const evaluateWeighted = (board, maximizingColor, enPassant, weights, toMove = o
         score += (mobility[maximizingColor] - mobility[enemyColor]) * weights.mobilityWeight
     }
 
-    for(let i = 0; i < board.length; i++){
-        const cell = board[i]
-        if(!cell?.piece) continue
+    // Per-colour totals as plain variables (this loop runs for every piece of every position the
+    // search scores). Each total is still summed in board order, so results are bit-for-bit the same.
+    let matW = 0, matB = 0          // material: everything but kings
+    let offW = 0, offB = 0          // officers: everything but kings and pawns
+    let expW = 0, expB = 0          // worst exposure (what each side stands to lose on one cell)
+    const cheapW = cheapest.white, cheapB = cheapest.black
+    const centralityWeight = weights.centralityWeight
+    const centralityBonus = ext ? cw.centralityBonus : null
+    const rankW = cellRank.white, rankB = cellRank.black
 
-        const lower = LOWER[cell.piece]
-        const friendly = cell.color == maximizingColor
-        const sign = friendly ? 1 : -1
+    const maxCode = maximizingColor == 'white' ? WHITE : BLACK
+    for(let i = 0; i < board.length; i++){
+        const t = sqType[i]
+        if(!t) continue
+
+        const lower = LETTER[t]
+        const white = sqColor[i] == WHITE
+        const sign = sqColor[i] == maxCode ? 1 : -1
 
         const v = lower == 'k' ? 0 : (pv[lower] || 0)
         score += sign * v
-        material[cell.color] += v
-        if(lower == 'k'){ kings[cell.color] = cell.coords; kingCells[cell.color] = i }
-        else if(lower != 'p') officers[cell.color] += v
+        if(white) matW += v; else matB += v
+        if(lower == 'k'){ const c = white ? 'white' : 'black'; kings[c] = board[i].coords; kingCells[c] = i }
+        else if(lower != 'p'){ if(white) offW += v; else offB += v }
 
         // Pawns are worth a little more the closer they get to promoting, so bots have a reason
         // to push them (and a plan in endgames) instead of shuffling pieces around.
         if(lower == 'p'){
-            const rank = cellRank[cell.color][i]
+            const rank = white ? rankW[i] : rankB[i]
             score += sign * ((rank - 1) * pawnAdvance + (rank >= 9 ? 0.25 : 0))
         }
 
+        // What this piece stands to lose if captured here (see exposure()).
         if(v){
-            const lost = exposure(i, cell.color, v, cheapest)
-            if(lost > worstExposure[cell.color]) worstExposure[cell.color] = lost
+            const theirs = white ? cheapB[i] : cheapW[i], ours = white ? cheapW[i] : cheapB[i]
+            const lost = theirs == NONE ? 0 : ours == NONE ? v : Math.max(0, v - theirs)
+            if(white){ if(lost > expW) expW = lost }
+            else if(lost > expB) expB = lost
         }
 
-        if(weights.centralityWeight && lower != 'k' && lower != 'p'){
-            score += sign * CENTRALITY[i] * weights.centralityWeight
+        if(centralityWeight && lower != 'k' && lower != 'p'){
+            score += sign * CENTRALITY[i] * centralityWeight
         }
 
-        if(ext && cw.centralityBonus && lower != 'k' && lower != 'p'){
-            score += sign * CENTRALITY[i] * (cw.centralityBonus[lower] || 0)
+        if(centralityBonus && lower != 'k' && lower != 'p'){
+            score += sign * CENTRALITY[i] * (centralityBonus[lower] || 0)
         }
-
     }
+    const material = { white: matW, black: matB }
+    const officers = { white: offW, black: offB }
+    const worstExposure = { white: expW, black: expB }
 
     // Only the side NOT to move is at risk of losing a piece right now, and only its worst one.
     const victim = toMove == maximizingColor ? enemyColor : maximizingColor
@@ -397,19 +484,19 @@ const extendedTerms = (board, me, toMove, cw, { phase, pv, passedW, cheapest, mo
     pawnAt.white.fill(0)
     pawnAt.black.fill(0)
     for(let i = 0; i < board.length; i++){
-        const p = board[i].piece
-        if(p == 'P'){ pawnFiles.white[fileOf[i]]++; pawnAt.white[i] = 1 }
-        else if(p == 'p'){ pawnFiles.black[fileOf[i]]++; pawnAt.black[i] = 1 }
+        if(sqType[i] != 1) continue
+        if(sqColor[i] == WHITE){ pawnFiles.white[fileOf[i]]++; pawnAt.white[i] = 1 }
+        else { pawnFiles.black[fileOf[i]]++; pawnAt.black[i] = 1 }
     }
 
     const tones = { white: 0, black: 0 }       // bit per bishop tone still on the board
     const threats = { white: 0, black: 0 }     // pieces attacked by something cheaper
 
     for(let i = 0; i < board.length; i++){
-        const cell = board[i]
-        if(!cell.piece) continue
-        const c = cell.color, e = other(c), s = side(c)
-        const lower = LOWER[cell.piece]
+        const t = sqType[i]
+        if(!t) continue
+        const c = sqColor[i] == WHITE ? 'white' : 'black', e = other(c), s = side(c)
+        const lower = LETTER[t]
 
         if(cw.threatWeight && lower != 'k'){
             const v = pv[lower] || 0
@@ -493,12 +580,24 @@ const evaluateMaster = (board, maximizingColor, enPassant, toMove) => evaluateWe
 // rook or queen, that piece attacks the king, and likewise for bishops, knights, kings and pawns.
 // (Every Gliński piece attacks symmetrically, so this is exact.) About 5 move generations instead of ~16.
 
-const kingAttacked = (board, color) => {
-    let kingCell = -1
+// Where `color`'s king is (-1 if it has none). Boards made by playOnCopy carry their king cells
+// (_wk / _bk) so the search never has to scan for them; any other board is scanned. Only search
+// boards carry them because those are never modified after they're made - a board some other code
+// edits in place would otherwise keep a stale answer.
+const findKing = (board, color) => {
     for(let i = 0; i < board.length; i++){
         const c = board[i]
-        if(c.color == color && (c.piece == 'k' || c.piece == 'K')){ kingCell = i; break }
+        if(c.color == color && (c.piece == 'k' || c.piece == 'K')) return i
     }
+    return -1
+}
+const kingCellOf = (board, color) => {
+    const known = color == 'white' ? board._wk : board._bk
+    return known === undefined ? findKing(board, color) : known
+}
+
+const kingAttacked = (board, color) => {
+    const kingCell = kingCellOf(board, color)
     if(kingCell < 0) return false
 
     // First piece along each ray: an enemy slider of the right kind there attacks the king.
@@ -527,12 +626,54 @@ const kingAttacked = (board, color) => {
         jumpHits(pawnCaptures[color][kingCell], 'p')
 }
 
+// Is `cell` attacked by any piece of `byColor`? kingAttacked's method, for any cell.
+const cellAttackedBy = (board, cell, byColor) => {
+    const slideHits = (rays, a, b) => {
+        for(let r = 0; r < rays.length; r++){
+            const ray = rays[r]
+            for(let k = 0; k < ray.length; k++){
+                const t = board[ray[k]]
+                if(!t.piece) continue
+                if(t.color == byColor){ const l = LOWER[t.piece]; if(l == a || l == b) return true }
+                break
+            }
+        }
+        return false
+    }
+    const jumpHits = (cells, letter) => {
+        for(let k = 0; k < cells.length; k++){
+            const t = board[cells[k]]
+            if(t.piece && t.color == byColor && LOWER[t.piece] == letter) return true
+        }
+        return false
+    }
+    return slideHits(rookRays[cell], 'r', 'q') || slideHits(bishopRays[cell], 'b', 'q') ||
+        jumpHits(knightJumps[cell], 'n') || jumpHits(kingSteps[cell], 'k') ||
+        jumpHits(pawnCaptures[other(byColor)][cell], 'p')
+}
+
 // Plays a move on a copy of the board, sharing every untouched cell with the original (search
 // never mutates cells, so copying all 91 of them for every move was pure overhead).
+// Promotion cells per side, as lookup tables. A pawn reaching one becomes a queen - in the search
+// too: before ENGINE_VERSION 3 it stayed a pawn there, so promoting looked worth nothing and bots
+// left pawns sitting one step from the edge for dozens of moves.
+const PROMO_W = new Uint8Array(91), PROMO_B = new Uint8Array(91)
+for(const c of promotionCells.white) PROMO_W[c] = 1
+for(const c of promotionCells.black) PROMO_B[c] = 1
+const isPromotion = (board, move) => {
+    const p = board[move.from].piece
+    return p == 'P' ? PROMO_W[move.to] == 1 : p == 'p' ? PROMO_B[move.to] == 1 : false
+}
+
 const playOnCopy = (board, from, to) => {
     const next = board.slice()
     const moving = board[from]
-    next[to] = { piece: moving.piece, color: moving.color, cell: to, coords: board[to].coords }
+    // Carry the king cells along: the moving king goes to `to`; a king captured on `to` is gone.
+    const captured = board[to].piece
+    next._wk = moving.piece == 'K' ? to : captured == 'K' ? -1 : kingCellOf(board, 'white')
+    next._bk = moving.piece == 'k' ? to : captured == 'k' ? -1 : kingCellOf(board, 'black')
+    const piece = moving.piece == 'P' && PROMO_W[to] ? 'Q' : moving.piece == 'p' && PROMO_B[to] ? 'q' : moving.piece
+    next[to] = { piece, color: moving.color, cell: to, coords: board[to].coords }
     next[from] = { piece: '', color: '', cell: from, coords: moving.coords }
     return next
 }
@@ -552,9 +693,22 @@ const hasLegalMove = (board, turn) => pseudoMoves(board, turn, null).some(m => !
 // Captures first, most valuable victim with the least valuable attacker ("MVV-LVA").
 const orderScore = (board, move) => {
     const victim = board[move.to].piece
-    if(!victim) return 0
-    const attacker = board[move.from].piece.toLowerCase()
-    return 100 * (pieceValues[victim.toLowerCase()] || 0) - (pieceValues[attacker] || 0) + 1000
+    // A promotion counts like winning a queen (plus whatever it captures on the way).
+    const promo = isPromotion(board, move) ? 100 * pieceValues.q : 0
+    if(!victim) return promo ? promo + 1000 : 0
+    return promo + 100 * (pieceValues[LOWER[victim]] || 0) - (pieceValues[LOWER[board[move.from].piece]] || 0) + 1000
+}
+
+// Sorts `moves` best-first by `scores` (same length), in place. Insertion sort: the lists are short
+// (a few dozen moves), it allocates nothing, and it's stable - ties keep their original order, exactly
+// like the Array.prototype.sort it replaces, so the search visits moves in the same order as before.
+const sortByScore = (moves, scores) => {
+    for(let i = 1; i < moves.length; i++){
+        const m = moves[i], s = scores[i]
+        let j = i - 1
+        while(j >= 0 && scores[j] < s){ moves[j + 1] = moves[j]; scores[j + 1] = scores[j]; j-- }
+        moves[j + 1] = m; scores[j + 1] = s
+    }
 }
 
 const TT_EXACT = 0, TT_LOWER = 1, TT_UPPER = 2
@@ -652,8 +806,34 @@ const hasOfficers = (board, color) => {
 }
 const OPENING_PLIES = 16
 
-const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLimitMs, evaluate, seen = null, recentOwnMoves = [], quiescence = false, oversight = 0, { variety = 0, extendChecks = false, prune = false, checkBonus = CHECK_BONUS, cacheEval = true } = {}) => {
-    const nullMoves = prune === true || prune == 'null'
+// ---- Search experiments ----
+// Each switch is off by default, so bots play exactly as before until one is turned on (the search
+// baseline test guards that). Measure one with `npm run match -- adaKessler adaKessler 200
+// --seconds 0.5 --features '{"pvs":true}'`, and once it proves itself, make it the default (and bump
+// ENGINE_VERSION).
+//   checkBonus  - actually apply the check bonus (it never applied: see staticScore), to the side
+//                 that gave check, i.e. when the side to move is in check
+//   pvs         - principal variation search: after the first move, try the rest with a zero-width
+//                 window and only search one properly if it beats the best so far
+//   aspiration  - start each deeper iteration with a narrow window around the last score
+//   delta       - quiescence: skip a capture that can't lift the score to alpha even if it wins the piece
+//   badCaptures - quiescence: skip a capture by a more valuable piece of a defended, cheaper one
+//   futility    - one move from the horizon, skip quiet non-checking moves when the position is too
+//                 far below alpha for a quiet move to rescue
+//   nullMove    - null-move pruning (implemented long ago, but off)
+const SEARCH_FEATURES = ['checkBonus', 'pvs', 'aspiration', 'delta', 'badCaptures', 'futility', 'nullMove']
+// What strong bots (depth 4+) search with unless told otherwise. All six together beat the old search
+// 115-74 (=11) over 200 games at 0.5 s a move (+72 Elo, 95%: +26 to +122). checkBonus isn't here:
+// with the value Ada evolved while it did nothing (3.67) it lost badly, so it needs a sane value first.
+const DEFAULT_STRONG_FEATURES = Object.freeze({ pvs: true, aspiration: true, delta: true, badCaptures: true, futility: true, nullMove: true })
+const ASPIRATION_WINDOW = 0.5
+const DELTA_MARGIN = 2
+const FUTILITY_MARGIN = 1.5
+
+const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLimitMs, evaluate, seen = null, recentOwnMoves = [], quiescence = false, oversight = 0, { variety = 0, extendChecks = false, prune = false, checkBonus = CHECK_BONUS, cacheEval = true, features = null, info = null } = {}) => {
+    const F = features || {}
+    for(const k of Object.keys(F)) if(!SEARCH_FEATURES.includes(k)) throw new Error(`Unknown search feature "${k}"`)
+    const nullMoves = prune === true || prune == 'null' || Boolean(F.nullMove)
     // Reductions would cut short exactly the near-best alternatives opening variety picks from,
     // so they only start once the opening is over.
     const reductions = (prune === true || prune == 'lmr') && !variety
@@ -724,13 +904,19 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
                 return evalCacheScore[slot]
             }
         }
+        // NOTE: there used to be `if(kingAttacked(board, other(turn))) s += checkBonus` here, but
+        // every caller has already rejected positions where the side that just moved left its own
+        // king attacked, so it was never true - the check bonus has never applied (0 times in the
+        // search baseline). Removed for speed; applying the bonus properly (when the side to move is
+        // in check) would change how every bot plays, so it needs its own match test.
         let s = evaluate(board, maximizingColor, enPassant, turn)
-        if(kingAttacked(board, other(turn))) s += checkBonus
+        // The check bonus done right (experiment): the side to move is in check, so the other side gave it.
+        if(F.checkBonus && kingAttacked(board, turn)) s += turn == maximizingColor ? -checkBonus : checkBonus
         if(slot >= 0){ evalCacheGen[slot] = generation; evalCacheA[slot] = hashA; evalCacheB[slot] = hashB; evalCacheScore[slot] = s }
         return s
     }
 
-    // Quiescence search: at the depth limit, keep playing out captures until the position is
+    // Quiescence search: at the depth limit, keep playing out captures (and promotions) until the position is
     // quiet, so the bot never stops halfway through a trade ("I won a pawn!" - and then the
     // recapture it didn't look at takes a knight). The side to move may also "stand pat" and
     // decline to capture, so this only ever finds captures that actually help.
@@ -751,11 +937,19 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
         if(maximizing){ if(value >= beta) return { score: value }; alpha = Math.max(alpha, value) }
         else { if(value <= alpha) return { score: value }; beta = Math.min(beta, value) }
 
-        const captures = noticed(board, pseudoMoves(board, turn, null).filter(m => board[m.to].piece), false).moves
-        captures.sort((a, b) => orderScore(board, b) - orderScore(board, a))
+        const captures = noticed(board, pseudoMoves(board, turn, null).filter(m => board[m.to].piece || isPromotion(board, m)), false).moves
+        const captureScores = new Array(captures.length)
+        for(let k = 0; k < captures.length; k++) captureScores[k] = orderScore(board, captures[k])
+        sortByScore(captures, captureScores)
 
         for(const move of captures){
-            const r = quiesce(playOnCopy(board, move.from, move.to), other(turn), alpha, beta, maximizingColor, ply + 1, qDepth - 1)
+            const victim = (pieceValues[LOWER[board[move.to].piece]] || 0) + (isPromotion(board, move) ? (pieceValues.q || 9) : 0)
+            // Delta pruning (experiment): even winning this piece outright can't reach the window.
+            if(F.delta && (maximizing ? standPat + victim + DELTA_MARGIN < alpha : standPat - victim - DELTA_MARGIN > beta)) continue
+            const next = playOnCopy(board, move.from, move.to)
+            // Bad captures (experiment): a more valuable piece taking a cheaper one that's defended.
+            if(F.badCaptures && (pieceValues[LOWER[board[move.from].piece]] || 0) > victim && cellAttackedBy(next, move.to, other(turn))) continue
+            const r = quiesce(next, other(turn), alpha, beta, maximizingColor, ply + 1, qDepth - 1)
             if(r.timeout) return r
             if(r.illegal) continue
 
@@ -794,11 +988,9 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
             if(inCheck && !hasLegalMove(board, turn)) return { score: mateScore(), move: null }
 
             searchStats.evalRequests++
+            // (No check bonus by default: see the note in staticScore - it could never apply here either.)
             let s = evaluate(board, maximizingColor, enPassant, turn)
-
-            const enemy = other(turn)
-            if(kingAttacked(board, enemy)) s += checkBonus
-
+            if(F.checkBonus && inCheck) s += turn == maximizingColor ? -checkBonus : checkBonus
             return { score: s, move: null }
         }
 
@@ -842,8 +1034,12 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
         }
 
         const hint = cached?.move || (ply == 0 ? bestMove : null)
-        const ordering = new Map(moves.map(m => [m, sameMove(m, hint) ? 1e9 : (board[m.to].piece ? orderScore(board, m) : quietScore(m, ply))]))
-        moves.sort((a, b) => ordering.get(b) - ordering.get(a))
+        const moveScores = new Array(moves.length)
+        for(let k = 0; k < moves.length; k++){
+            const m = moves[k]
+            moveScores[k] = sameMove(m, hint) ? 1e9 : (board[m.to].piece ? orderScore(board, m) : quietScore(m, ply))
+        }
+        sortByScore(moves, moveScores)
 
         const alphaStart = alpha, betaStart = beta
         let bestLocal = null
@@ -854,6 +1050,12 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
         const visibleCount = moves.length
         if(missed?.length) moves.push(...missed)
 
+        // Futility pruning (experiment): one move from the horizon, how good the position is right now.
+        const futilityBase = F.futility && depth == 1 && ply > 0 && !inCheck ? staticScore(board, turn, maximizingColor, null) : null
+        // PVS (experiment) needs a finite bound to build its zero-width window from, and stays off at a
+        // root that keeps its window open for opening variety.
+        const pvs = F.pvs && !(ply == 0 && variety)
+
         for(let i = 0; i < moves.length; i++){
             const move = moves[i]
             if(i >= visibleCount && legalCount) break
@@ -863,7 +1065,10 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
             // list is rarely the best. Look at it one move shallower with a narrow window first,
             // and only search it properly if it turns out better than expected.
             let r = null
-            const quiet = !board[move.to].piece && !(board[move.from].piece.toLowerCase() == 'p' && promotionCells[turn].includes(move.to))
+            const quiet = !board[move.to].piece && !isPromotion(board, move)
+            if(futilityBase != null && legalCount && quiet && i < visibleCount && !kingAttacked(nextBoard, other(turn))
+                && (maximizing ? futilityBase + FUTILITY_MARGIN <= alpha : futilityBase - FUTILITY_MARGIN >= beta)) continue
+
             // Checks are never reduced: they're the forcing moves tactics are made of.
             if(reductions && ply > 0 && depth >= 3 && i >= 3 && i < visibleCount && quiet && !inCheck && Number.isFinite(maximizing ? alpha : beta)
                 && !kingAttacked(nextBoard, other(turn))){
@@ -874,6 +1079,16 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
                 if(r.timeout) return r
                 // Promising after all (or illegal): fall through to the full search.
                 if(r.illegal || (maximizing ? r.score > alpha : r.score < beta)) r = null
+            }
+
+            // PVS: after the first legal move, a zero-width window just asks "is this one better?";
+            // only a move that says yes gets searched again with the real window.
+            if(!r && pvs && legalCount && Number.isFinite(maximizing ? alpha : beta)){
+                r = maximizing
+                    ? search(nextBoard, other(turn), null, depth - 1, alpha, alpha + NULL_WINDOW, maximizingColor, ply + 1)
+                    : search(nextBoard, other(turn), null, depth - 1, beta - NULL_WINDOW, beta, maximizingColor, ply + 1)
+                if(r.timeout) return r
+                if(!r.illegal && r.score > alpha && r.score < beta) r = null
             }
 
             // En passant only lasts one move, so children search without it.
@@ -925,12 +1140,22 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
         enforceTime = depth > 1
         rootDepth = depth
         iterationScores = []
-        const r = search(rootBoard, rootTurn, rootEnPassant, depth, -Infinity, Infinity, rootTurn, 0)
+        let r
+        // Aspiration windows (experiment): expect a score near the last one; if it lands outside the
+        // window, search again with the full window.
+        if(F.aspiration && !variety && depth >= 3 && bestScore != null && Math.abs(bestScore) < MATE - 1000){
+            const lo = bestScore - ASPIRATION_WINDOW, hi = bestScore + ASPIRATION_WINDOW
+            r = search(rootBoard, rootTurn, rootEnPassant, depth, lo, hi, rootTurn, 0)
+            if(!r.timeout && (r.score <= lo || r.score >= hi)){ iterationScores = []; r = search(rootBoard, rootTurn, rootEnPassant, depth, -Infinity, Infinity, rootTurn, 0) }
+        }
+        else r = search(rootBoard, rootTurn, rootEnPassant, depth, -Infinity, Infinity, rootTurn, 0)
         if(r.timeout) break
 
         bestMove = r.move || bestMove
         bestScore = r.score
         rootScores = iterationScores
+        // `info` (optional): the last completed iteration's score (from rootTurn's side) and depth.
+        if(info){ info.score = r.score; info.depth = depth }
 
         // Found a forced mate: looking deeper can't find a faster one.
         if(r.score > MATE - 1000) break
@@ -963,7 +1188,7 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
 //   oversight      - 0-1, how often a move goes unnoticed (see blindSpotCheck): the human way to
 //                    miss a mate in 1 or hang a piece
 // `timeBudgetMs` (optional) caps thinking time when the bot is on a clock.
-const searchBot = ({ fen, turn, enPassant, seen = null, recentOwnMoves = null, lastOwnMove = null, ply = null, maxDepth, timeLimitMs, timeBudgetMs = null, evaluate, noise = 0, blunderChance = 0, quiescence = false, oversight = 0, prune = null, checkBonus = CHECK_BONUS }) => {
+const searchBot = ({ fen, turn, enPassant, seen = null, recentOwnMoves = null, lastOwnMove = null, ply = null, maxDepth, timeLimitMs, timeBudgetMs = null, evaluate, noise = 0, blunderChance = 0, quiescence = false, oversight = 0, prune = null, checkBonus = CHECK_BONUS, features = null }) => {
     if(timeBudgetMs != null) timeLimitMs = Math.min(timeLimitMs, timeBudgetMs)
     const board = parseFen(fen)
 
@@ -994,7 +1219,9 @@ const searchBot = ({ fen, turn, enPassant, seen = null, recentOwnMoves = null, l
             : evaluate
         const seenSet = Array.isArray(seen) ? new Set(seen) : null
         const recent = recentOwnMoves || (lastOwnMove ? [lastOwnMove] : [])
-        move = iterativeDeepening(board, turn, enPassant, depthLimit, timeLimitMs, noisyEvaluate, seenSet, recent, quiescence, oversight, { variety, extendChecks: strong, prune: prune ?? (strong ? 'lmr' : false), checkBonus, cacheEval: !noise }) || legal[0]
+        // `features` given explicitly (A/B matches) replaces the defaults; weaker bots keep the plain search.
+        const searchFeatures = features ?? (strong ? DEFAULT_STRONG_FEATURES : null)
+        move = iterativeDeepening(board, turn, enPassant, depthLimit, timeLimitMs, noisyEvaluate, seenSet, recent, quiescence, oversight, { variety, extendChecks: strong, prune: prune ?? (strong ? 'lmr' : false), checkBonus, cacheEval: !noise, features: searchFeatures }) || legal[0]
     }
 
     const piece = board[move.from]
@@ -1025,13 +1252,18 @@ const makeEngineBot = (profile, { eval: evalName = 'material', ...search }) => {
 }
 
 module.exports = {
+    ENGINE_VERSION,
     kingAttacked,
+    pseudoMoves,
+    playOnCopy,
     pieceValues,
     promotionCells,
     generateAllMoves,
     iterativeDeepening,
     searchBot,
     searchStats,
+    SEARCH_FEATURES,
+    DEFAULT_STRONG_FEATURES,
     makeEngineBot,
     evaluateWeighted,
     DEFAULT_WEIGHTS,

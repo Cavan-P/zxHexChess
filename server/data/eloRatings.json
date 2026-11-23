@@ -1,199 +1,255 @@
 {
   "marcusWebb": {
-    "elo": 1012,
-    "wins": 31,
-    "losses": 24,
+    "elo": 1225,
+    "uncertainty": 165,
+    "wins": 34,
+    "losses": 21,
     "draws": 1,
-    "gamesPlayed": 56
+    "gamesPlayed": 56,
+    "version": "31989476ec"
   },
   "derekSanders": {
-    "elo": 698,
-    "wins": 21,
-    "losses": 35,
-    "draws": 4,
-    "gamesPlayed": 60
+    "elo": 594,
+    "uncertainty": 125,
+    "wins": 20,
+    "losses": 33,
+    "draws": 3,
+    "gamesPlayed": 56,
+    "version": "b18f3af6da"
   },
   "kyleMorton": {
-    "elo": 336,
-    "wins": 7,
-    "losses": 45,
-    "draws": 4,
-    "gamesPlayed": 56
+    "elo": 100,
+    "uncertainty": 224,
+    "wins": 39,
+    "losses": 48,
+    "draws": 19,
+    "gamesPlayed": 106,
+    "version": "037f409598"
   },
   "evanBrooks": {
     "elo": 100,
-    "wins": 0,
-    "losses": 53,
-    "draws": 3,
-    "gamesPlayed": 56
+    "uncertainty": 230,
+    "wins": 4,
+    "losses": 81,
+    "draws": 21,
+    "gamesPlayed": 106,
+    "version": "1b9c3943ef"
   },
   "hannahLewis": {
-    "elo": 280,
-    "wins": 7,
-    "losses": 45,
-    "draws": 2,
-    "gamesPlayed": 54
+    "elo": 100,
+    "uncertainty": 226,
+    "wins": 26,
+    "losses": 52,
+    "draws": 28,
+    "gamesPlayed": 106,
+    "version": "c62d92809e"
   },
   "sarahMitchell": {
-    "elo": 158,
-    "wins": 3,
-    "losses": 49,
-    "draws": 2,
-    "gamesPlayed": 54
+    "elo": 100,
+    "uncertainty": 228,
+    "wins": 13,
+    "losses": 76,
+    "draws": 17,
+    "gamesPlayed": 106,
+    "version": "1ba0c192d7"
   },
   "timothyWells": {
-    "elo": 105,
-    "wins": 0,
-    "losses": 51,
-    "draws": 3,
-    "gamesPlayed": 54
+    "elo": 100,
+    "uncertainty": 231,
+    "wins": 2,
+    "losses": 85,
+    "draws": 19,
+    "gamesPlayed": 106,
+    "version": "29d40e8ec3"
   },
   "elenaVoss": {
-    "elo": 1540,
-    "wins": 45,
-    "losses": 8,
-    "draws": 1,
-    "gamesPlayed": 54
-  },
-  "ninaWhitfield": {
-    "elo": 870,
-    "wins": 25,
-    "losses": 26,
-    "draws": 3,
-    "gamesPlayed": 54
-  },
-  "victorKane": {
-    "elo": 1667,
-    "wins": 61,
-    "losses": 18,
-    "draws": 5,
-    "gamesPlayed": 84
-  },
-  "alexHarper": {
-    "elo": 275,
-    "wins": 6,
-    "losses": 46,
-    "draws": 2,
-    "gamesPlayed": 54
-  },
-  "felixMarsh": {
-    "elo": 1069,
-    "wins": 33,
-    "losses": 21,
-    "draws": 0,
-    "gamesPlayed": 54
-  },
-  "ingridHalvorsen": {
-    "elo": 1042,
-    "wins": 31,
-    "losses": 21,
-    "draws": 2,
-    "gamesPlayed": 54
-  },
-  "miraCastellanos": {
-    "elo": 1191,
-    "wins": 38,
-    "losses": 16,
-    "draws": 0,
-    "gamesPlayed": 54
-  },
-  "yukiTanaka": {
-    "elo": 1156,
-    "wins": 36,
+    "elo": 2084,
+    "uncertainty": 229,
+    "wins": 48,
     "losses": 17,
     "draws": 1,
-    "gamesPlayed": 54
+    "gamesPlayed": 66,
+    "version": "f883fc32cc"
   },
-  "priyaNandakumar": {
-    "elo": 678,
-    "wins": 18,
-    "losses": 34,
-    "draws": 2,
-    "gamesPlayed": 54
-  },
-  "samuelReyes": {
-    "elo": 620,
-    "wins": 15,
-    "losses": 36,
-    "draws": 3,
-    "gamesPlayed": 54
-  },
-  "adaKessler": {
-    "elo": 1815,
-    "wins": 72,
-    "losses": 9,
-    "draws": 3,
-    "gamesPlayed": 84
-  },
-  "antonVarga": {
-    "elo": 1576,
-    "wins": 62,
-    "losses": 21,
-    "draws": 1,
-    "gamesPlayed": 84
-  },
-  "danaWhitlock": {
-    "elo": 1219,
-    "wins": 37,
-    "losses": 16,
-    "draws": 1,
-    "gamesPlayed": 54
-  },
-  "graceOkafor": {
-    "elo": 761,
-    "wins": 20,
-    "losses": 31,
-    "draws": 3,
-    "gamesPlayed": 54
-  },
-  "rafaelCosta": {
-    "elo": 965,
-    "wins": 29,
-    "losses": 23,
-    "draws": 2,
-    "gamesPlayed": 54
-  },
-  "theoLindqvist": {
-    "elo": 801,
-    "wins": 22,
+  "ninaWhitfield": {
+    "elo": 724,
+    "uncertainty": 130,
+    "wins": 24,
     "losses": 30,
     "draws": 2,
-    "gamesPlayed": 54
+    "gamesPlayed": 56,
+    "version": "6ed5e6fe55"
+  },
+  "victorKane": {
+    "elo": 2313,
+    "uncertainty": 233,
+    "wins": 54,
+    "losses": 10,
+    "draws": 2,
+    "gamesPlayed": 66,
+    "version": "9ceb9a8e16"
+  },
+  "alexHarper": {
+    "elo": 100,
+    "uncertainty": 225,
+    "wins": 35,
+    "losses": 53,
+    "draws": 18,
+    "gamesPlayed": 106,
+    "version": "8393172b30"
+  },
+  "felixMarsh": {
+    "elo": 1170,
+    "uncertainty": 162,
+    "wins": 33,
+    "losses": 22,
+    "draws": 1,
+    "gamesPlayed": 56,
+    "version": "6ef5f4df5f"
+  },
+  "ingridHalvorsen": {
+    "elo": 1225,
+    "uncertainty": 165,
+    "wins": 34,
+    "losses": 21,
+    "draws": 1,
+    "gamesPlayed": 56,
+    "version": "811ac9aceb"
+  },
+  "miraCastellanos": {
+    "elo": 1629,
+    "uncertainty": 195,
+    "wins": 41,
+    "losses": 15,
+    "draws": 0,
+    "gamesPlayed": 56,
+    "version": "73b6cbedb9"
+  },
+  "yukiTanaka": {
+    "elo": 1522,
+    "uncertainty": 185,
+    "wins": 39,
+    "losses": 16,
+    "draws": 1,
+    "gamesPlayed": 56,
+    "version": "d365b19aca"
+  },
+  "priyaNandakumar": {
+    "elo": 454,
+    "uncertainty": 124,
+    "wins": 18,
+    "losses": 36,
+    "draws": 2,
+    "gamesPlayed": 56,
+    "version": "f4c2f67f20"
+  },
+  "samuelReyes": {
+    "elo": 476,
+    "uncertainty": 124,
+    "wins": 18,
+    "losses": 36,
+    "draws": 2,
+    "gamesPlayed": 56,
+    "version": "1ec6c31994"
+  },
+  "adaKessler": {
+    "elo": 2983,
+    "uncertainty": 434,
+    "wins": 10,
+    "losses": 0,
+    "draws": 0,
+    "gamesPlayed": 10,
+    "version": "0357025ef4"
+  },
+  "antonVarga": {
+    "elo": 1947,
+    "uncertainty": 227,
+    "wins": 45,
+    "losses": 11,
+    "draws": 0,
+    "gamesPlayed": 56,
+    "version": "8fad28adf7"
+  },
+  "danaWhitlock": {
+    "elo": 1366,
+    "uncertainty": 173,
+    "wins": 37,
+    "losses": 19,
+    "draws": 0,
+    "gamesPlayed": 56,
+    "version": "72bc7eaf22"
+  },
+  "graceOkafor": {
+    "elo": 702,
+    "uncertainty": 129,
+    "wins": 23,
+    "losses": 30,
+    "draws": 3,
+    "gamesPlayed": 56,
+    "version": "abd80ec4d3"
+  },
+  "rafaelCosta": {
+    "elo": 1019,
+    "uncertainty": 153,
+    "wins": 31,
+    "losses": 25,
+    "draws": 0,
+    "gamesPlayed": 56,
+    "version": "2ef8710d8b"
+  },
+  "theoLindqvist": {
+    "elo": 604,
+    "uncertainty": 125,
+    "wins": 21,
+    "losses": 33,
+    "draws": 2,
+    "gamesPlayed": 56,
+    "version": "3ab477cdaa"
   },
   "corneliusAshby": {
-    "elo": 1751,
-    "wins": 68,
-    "losses": 15,
-    "draws": 1,
-    "gamesPlayed": 84
+    "elo": 2381,
+    "uncertainty": 235,
+    "wins": 57,
+    "losses": 9,
+    "draws": 0,
+    "gamesPlayed": 66,
+    "version": "2ad6715a59"
   },
   "henrikSolberg": {
-    "elo": 1553,
-    "wins": 52,
-    "losses": 32,
-    "draws": 0,
-    "gamesPlayed": 84
+    "elo": 2280,
+    "uncertainty": 232,
+    "wins": 53,
+    "losses": 11,
+    "draws": 2,
+    "gamesPlayed": 66,
+    "version": "cea2705e5f"
   },
   "isadoraQuinn": {
-    "elo": 1759,
-    "wins": 48,
-    "losses": 5,
-    "draws": 1,
-    "gamesPlayed": 54
+    "elo": 2347,
+    "uncertainty": 234,
+    "wins": 56,
+    "losses": 10,
+    "draws": 0,
+    "gamesPlayed": 66,
+    "version": "cd244c2678"
   },
   "luciaMoreno": {
-    "elo": 528,
-    "wins": 12,
-    "losses": 39,
-    "draws": 3,
-    "gamesPlayed": 54
+    "elo": 509,
+    "uncertainty": 124,
+    "wins": 20,
+    "losses": 36,
+    "draws": 0,
+    "gamesPlayed": 56,
+    "version": "447bc4e38b"
   },
   "owenFairbanks": {
-    "elo": 544,
-    "wins": 13,
-    "losses": 38,
-    "draws": 3,
-    "gamesPlayed": 54
+    "elo": 119,
+    "uncertainty": 161,
+    "wins": 12,
+    "losses": 43,
+    "draws": 1,
+    "gamesPlayed": 56,
+    "version": "ec39599de1"
   },
   "adaKesslerV1": {
     "elo": 1533,
@@ -203,11 +259,13 @@
     "gamesPlayed": 30
   },
   "adaKesslerV2": {
-    "elo": 1421,
-    "wins": 0,
-    "losses": 0,
-    "draws": 0,
-    "gamesPlayed": 0
+    "elo": 2589,
+    "uncertainty": 263,
+    "wins": 54,
+    "losses": 1,
+    "draws": 1,
+    "gamesPlayed": 56,
+    "version": "471726df1b"
   },
   "adaKesslerV3": {
     "elo": 1421,
@@ -222,5 +280,42 @@
     "losses": 0,
     "draws": 0,
     "gamesPlayed": 0
+  },
+  "adaBaseOnly": {
+    "elo": 1000,
+    "wins": 0,
+    "losses": 0,
+    "draws": 0,
+    "gamesPlayed": 0
+  },
+  "adaKesslerV5": {
+    "elo": 1815,
+    "wins": 0,
+    "losses": 0,
+    "draws": 0,
+    "gamesPlayed": 0
+  },
+  "adaLinear": {
+    "elo": 1000,
+    "wins": 0,
+    "losses": 0,
+    "draws": 0,
+    "gamesPlayed": 0
+  },
+  "adaLinearBase": {
+    "elo": 1000,
+    "wins": 0,
+    "losses": 0,
+    "draws": 0,
+    "gamesPlayed": 0
+  },
+  "miloPruitt": {
+    "elo": 400,
+    "uncertainty": 0,
+    "wins": 17,
+    "losses": 38,
+    "draws": 1,
+    "gamesPlayed": 56,
+    "version": "8d85b00a9f"
   }
 }

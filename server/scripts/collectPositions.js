@@ -4,7 +4,7 @@
 //   npm run collect -- [games=500] [--depth 4] [--ms 200]
 //
 // Appends to data/texel/positions.jsonl, one { fen, turn, r } per line, where r is White's score
-// (1 win, 0.5 draw, 0 loss). Run it in the background for as long as you like - more positions
+// (1 win, 0.75 stalemate win, 0.5 draw, 0 loss). Run it in the background for as long as you like - more positions
 // make tuning more reliable (aim for 100k+); each finished game is saved as it ends.
 //
 // Players: Ada and her frozen snapshots, the master/positional presets the top hand-written bots
@@ -55,7 +55,8 @@ const playOne = async g => {
         white: white.genome, black: black.genome, depth, timeMs, quiescence: true, maxPlies: 300, noProgressLimit: 100
     }, m => moves.push(m))
 
-    const r = !result.winner ? 0.5 : result.winner == 'white' ? 1 : 0
+    const win = result.reason == 'stalemate' ? 0.75 : 1      // Gliński: stalemating wins ¾ of a point
+    const r = !result.winner ? 0.5 : result.winner == 'white' ? win : 1 - win
     const lines = []
     let prevCount = null
     for(const m of moves){

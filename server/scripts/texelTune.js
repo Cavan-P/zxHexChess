@@ -76,6 +76,7 @@ const main = async _ => {
     const source = readEvolvedBot(fromId)
     if(!source) throw new Error(`${fromId} isn't a trained bot`)
     if(source.labOnly) throw new Error(`${fromId} is a frozen snapshot - tune the original bot instead`)
+    if(source.genome.linear) throw new Error(`${fromId} uses the linear evaluation - tune it with npm run linear-tune`)
 
     const shards = Math.max(1, Math.min(8, os.cpus().length - 1))
     const workers = Array.from({ length: shards }, (_, shard) => new Worker(__filename, { workerData: { shard, shards, max } }))

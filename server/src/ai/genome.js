@@ -80,6 +80,7 @@ const clamp = (v, { min, max }) => Math.min(max, Math.max(min, v))
 
 // A complete genome: every knob in SPEC, taken from `genome` where present, otherwise neutral.
 const withNeutrals = (genome = DEFAULT_WEIGHTS) => {
+    if(genome.linear) return genome     // a linear genome (linearEval.js) is complete as it is
     const out = {}
     for(const s of SPEC){
         let v = get(genome, s.key)
@@ -99,7 +100,18 @@ const unflatten = values => {
 
 // A child genome: each knob has a `rate` chance of moving by up to ±spread (at least one always
 // moves), so dozens of knobs don't all drift at once and good values aren't lost to noise.
+// Linear genomes: each [mid, end] weight has a `rate` chance of moving by up to ±(0.02 + 15%).
+const mutateLinear = (genome, rate) => {
+    const linear = {}
+    const jiggle = v => v + (Math.random() * 2 - 1) * (0.02 + 0.15 * Math.abs(v))
+    for(const [k, [mid, end]] of Object.entries(genome.linear)){
+        linear[k] = Math.random() < rate ? [jiggle(mid), jiggle(end)] : [mid, end]
+    }
+    return { ...genome, linear }
+}
+
 const mutate = (genome, rate = 0.3) => {
+    if(genome.linear) return mutateLinear(genome, rate)
     const values = flatten(withNeutrals(genome))
     const pick = Math.floor(Math.random() * SPEC.length)
     return unflatten(values.map((v, i) =>
