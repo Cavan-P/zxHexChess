@@ -26,6 +26,18 @@ The rules are full Gliński: en passant, promotion on the far edge, and stalemat
 
 Player profiles and ratings live in `server/data/players.json`, which isn't in git. Back it up if you care about the ratings.
 
+To tidy up profiles, stop the server first (it keeps them in memory and would overwrite your changes), then in `server/`:
+
+```bash
+npm run players -- list
+npm run players -- show "Some Name"             # numbered rating history
+npm run players -- undo-loss "Some Name"        # take back the latest loss (add a number from `show` for an older one)
+npm run players -- rename "Old Name" "New Name"
+npm run players -- delete "Some Name"
+```
+
+Every change saves a backup next to the file first (`players.json.bak-...`).
+
 ## Running it locally
 
 ```bash

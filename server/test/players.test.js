@@ -118,7 +118,7 @@ test('games resigned before both sides move are unrated', _ => {
     assert.strictEqual(store.get(a.id).gamesPlayed, 0)
 })
 
-test('losing to a bot lowers only the player, and closing the tab mid-game still counts', _ => {
+test('losing to a bot lowers only the player, and never coming back to a game still counts', _ => {
     const store = tempStore()
     const p = store.register('Tab Closer').player
     const room = new Room('R3', { profiles: store, bots: { black: 'timothyWells' }, botMeta: { black: { id: 'timothyWells', name: 'Timothy Wells', elo: 100 } } })
@@ -128,6 +128,9 @@ test('losing to a bot lowers only the player, and closing the tab mid-game still
 
     playOpening(room)
     room.removeClient(s)
+    assert.strictEqual(store.get(p.id).losses, 0, 'a dropped connection is not a loss yet')
+    room.giveUpSeat('white')
+    room.destroy()
 
     const after = store.get(p.id)
     assert.strictEqual(after.losses, 1)
@@ -193,4 +196,28 @@ test('a finished game awards achievements once and announces them', _ => {
     assert.ok(store.get(a.id).achievements['live-win'])
     assert.strictEqual(store.awardAchievements(a.id, ['live-win']).length, 0)
     assert.deepStrictEqual(store.resetProgress(a.id).player.achievements, {})
+})
+
+test('undoing a loss restores the rating, including after later games', _ => {
+    const store = tempStore()
+    const p = store.register('Refresher').player
+    store.recordBotGame(p.id, 800, 1)
+    const afterWin = store.get(p.id).elo
+    const loss = store.recordBotGame(p.id, 800, 0)
+    const win = store.recordBotGame(p.id, 800, 1)
+
+    assert.ok(store.undoLoss(p.id).error, 'the latest game was a win')
+    assert.deepStrictEqual(store.undoLoss(p.id, 2), { before: win.after, after: win.after - loss.delta })
+    const after = store.get(p.id)
+    assert.strictEqual(after.elo, afterWin + win.delta)
+    assert.deepStrictEqual([after.wins, after.losses, after.gamesPlayed, after.history.length], [2, 0, 2, 3])
+    assert.strictEqual(after.history.at(-1).elo, after.elo)
+})
+
+test('a removed player frees their name', _ => {
+    const store = tempStore()
+    store.register('Taken')
+    assert.ok(store.register('taken').error)
+    assert.ok(store.remove(store.findByName('TAKEN').id))
+    assert.ok(store.register('Taken').player)
 })

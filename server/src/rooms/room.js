@@ -1,3 +1,4 @@
+const crypto = require('crypto')
 const { GameState } = require('../game/rules')
 const { requestBotMove } = require('../ai/botPool')
 const { Chatter } = require('../ai/chat/chatter')
@@ -6,7 +7,10 @@ const { checkGame, BY_ID } = require('../players/achievements')
 
 const BOT_MOVE_DELAY_MS = 400
 const BOT_ANNOUNCE_PAUSE_MS = 900
+// How long a dropped player's seat is held. A person shouldn't be kept waiting; a bot doesn't mind.
 const RECONNECT_GRACE_MS = 60000
+const BOT_GAME_GRACE_MS = 24 * 60 * 60000
+const RESULT_LINGER_MS = 10 * 60000      // keep a game that ended with nobody connected, so they can see how
 const MAX_CHAT_LENGTH = 300
 const MIN_RATED_PLIES = 2      // both sides must move at least once for a game to be rated
 
@@ -82,7 +86,10 @@ class Room {
 
         this.botThinking = false
         this.drawOffer = null          // color that offered a draw
-        this.disconnectTimer = null
+        // Each human seat gets a secret that its player's browser uses to take it back after a drop.
+        this.seatTokens = {}
+        this.away = {}                 // color -> timer, while a dropped player's seat is held
+        this.lingerTimer = null
         this.destroyed = false
     }
 
@@ -105,28 +112,56 @@ class Room {
         }
     }
 
-    addClient(socket){
+    get connected(){
+        return this.players.length + this.spectators.length
+    }
+
+    seatOf(token){
+        return typeof token == 'string' ? ['white', 'black'].find(c => this.seatTokens[c] == token) : undefined
+    }
+
+    isSeatFilled(color){
+        return this.players.some(p => p.color == color)
+    }
+
+    // seatToken: takes that seat back, even from a connection that hasn't noticed it's dead yet.
+    // spectate: only watch, even if a seat is free.
+    addClient(socket, { seatToken = null, spectate = false } = {}){
         if(this.destroyed) return false
 
         const humanColors = ['white', 'black'].filter(c => !this.bots[c])
-        const taken = this.players.map(p => p.color)
-        const free = humanColors.filter(c => !taken.includes(c))
+        const seat = this.seatOf(seatToken)
+            // Joining by code from another device: a dropped player's own profile gets their seat.
+            || (!spectate && humanColors.find(c => this.away[c] && socket.profileId && this.seatProfiles[c] == socket.profileId))
+            || (!spectate && humanColors.find(c => !this.away[c] && !this.isSeatFilled(c)))
 
-        if(free.length){
-            socket.color = free[0]
+        clearTimeout(this.lingerTimer)
+
+        if(seat){
+            const previous = this.players.find(p => p.color == seat)
+            if(previous && previous != socket){
+                this.players = this.players.filter(p => p != previous)
+                previous.room = null
+                this.send(previous, { type: 'seatTaken' })
+            }
+
+            socket.color = seat
+            if(this.away[seat]){
+                clearTimeout(this.away[seat])
+                delete this.away[seat]
+                if(this.game.history.length && !this.isBotGame) this.broadcast({ type: 'opponentReconnected' })
+            }
             this.players.push(socket)
-            this.claimSeat(socket)
+
+            if(!this.seatTokens[seat] || seatToken != this.seatTokens[seat]){
+                this.claimSeat(socket)
+                this.seatTokens[seat] = crypto.randomBytes(16).toString('hex')
+            }
+            this.send(socket, { type: 'seat', code: this.id, token: this.seatTokens[seat] })
         }
         else {
             socket.color = 'spectator'
             this.spectators.push(socket)
-        }
-
-        // A player came back (or someone took the empty seat) before the abandonment timer ran out.
-        if(this.disconnectTimer && this.players.length == humanColors.length){
-            clearTimeout(this.disconnectTimer)
-            this.disconnectTimer = null
-            this.broadcast({ type: 'opponentReconnected' })
         }
 
         this.send(socket, { type: 'assignColor', color: socket.color })
@@ -275,28 +310,51 @@ class Room {
         this.players = this.players.filter(p => p != socket)
         this.spectators = this.spectators.filter(s => s != socket)
 
-        const nobodyLeft = !this.players.length && !this.spectators.length
         const noHumansLeft = this.isBotGame && !this.isBotVsBot && !this.players.length
 
-        // Walking away from a bot game in progress counts as a loss, so it can't be dodged.
-        if(noHumansLeft && wasPlayer && !this.game.result && this.game.history.length >= MIN_RATED_PLIES){
-            this.endGame(this.game.abandon(socket.color))
-        }
+        // A dropped connection isn't a decision to quit: hold the seat for a while.
+        if(wasPlayer && !this.game.result) return this.holdSeat(socket.color)
 
-        // Bot games have no one to wait for, and an empty room is just garbage.
-        if(nobodyLeft || noHumansLeft) return this.destroy()
+        if(this.game.result ? !this.connected || noHumansLeft : !this.connected && !Object.keys(this.away).length) return this.destroy()
+        this.broadcastPresence()
+    }
+
+    holdSeat(color){
+        const started = this.game.history.length > 0
+        const grace = this.isBotGame && started ? BOT_GAME_GRACE_MS : RECONNECT_GRACE_MS
+
+        clearTimeout(this.away[color])
+        this.away[color] = setTimeout(_ => this.giveUpSeat(color), grace)
+        this.away[color].unref()
 
         this.broadcastPresence()
+        if(started && !this.isBotGame) this.broadcast({ type: 'opponentDisconnected', graceSeconds: grace / 1000 })
+    }
 
-        if(wasPlayer && !this.game.result && this.game.history.length){
-            this.broadcast({ type: 'opponentDisconnected', graceSeconds: RECONNECT_GRACE_MS / 1000 })
+    // The player never came back.
+    giveUpSeat(color){
+        delete this.away[color]
+        if(this.game.result || this.destroyed) return
 
-            clearTimeout(this.disconnectTimer)
-            this.disconnectTimer = setTimeout(_ => {
-                this.disconnectTimer = null
-                this.endGame(this.game.abandon(socket.color))
-            }, RECONNECT_GRACE_MS)
+        // Nothing played yet: just free the seat.
+        if(!this.game.history.length){
+            delete this.seatTokens[color]
+            this.seatProfiles[color] = null
+            if(!this.connected && !Object.keys(this.away).length) return this.destroy()
+            return this.broadcastPresence()
         }
+
+        // Both people gone (most likely the server's connection, not theirs): nobody wins.
+        if(!this.isBotGame && !this.players.length) return this.destroy()
+
+        // Walking away for good counts as a loss, so a losing game can't be dodged.
+        this.endGame(this.game.abandon(color))
+    }
+
+    clearSeatTimers(){
+        Object.values(this.away).forEach(clearTimeout)
+        this.away = {}
+        clearTimeout(this.lingerTimer)
     }
 
     // ------ Clock ------
@@ -340,7 +398,7 @@ class Room {
     destroy(){
         if(this.destroyed) return
         this.destroyed = true
-        clearTimeout(this.disconnectTimer)
+        this.clearSeatTimers()
         if(this.clock) clearTimeout(this.clock.timer)
         for(const chatter of Object.values(this.chatters)) chatter.stop()
         this.onEmpty?.(this)
@@ -350,8 +408,8 @@ class Room {
         if(!result) return
         this.stopClock()
         this.drawOffer = null
-        clearTimeout(this.disconnectTimer)
-        this.disconnectTimer = null
+        this.clearSeatTimers()
+        if(!this.connected) this.lingerTimer = setTimeout(_ => this.destroy(), RESULT_LINGER_MS).unref()
 
         let ratings = null
         try { ratings = this.rateGame(result) }
@@ -590,6 +648,7 @@ class Room {
             this.endGame(this.game.resign(socket.color))
         }
 
+        if(this.isPlayer(socket)) delete this.seatTokens[socket.color]
         this.players = this.players.filter(p => p != socket)
         this.spectators = this.spectators.filter(s => s != socket)
         socket.room = null
@@ -603,3 +662,5 @@ class Room {
 
 module.exports = Room
 module.exports.TIME_CONTROLS = TIME_CONTROLS
+module.exports.RECONNECT_GRACE_MS = RECONNECT_GRACE_MS
+module.exports.BOT_GAME_GRACE_MS = BOT_GAME_GRACE_MS

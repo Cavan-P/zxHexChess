@@ -520,6 +520,12 @@ export const setupRoomMenu = _ => {
 
     returnHomeBtn.onclick = returnHome
 
+    // The game can't be carried on from this tab.
+    Game.onGameLost = message => {
+        returnHome()
+        alert(message)
+    }
+
     leaveBtn.onclick = _ => {
         if(isPlaying() && history.length && !confirm('Leaving now resigns the game. Leave anyway?')) return
         returnHome()
@@ -785,12 +791,13 @@ export const setupRoomMenu = _ => {
         menu.classList.add('hidden')
         layout.classList.remove('hidden')
         gameOverOverlay.classList.add('hidden')
-        if(!data.rematch) window.scrollTo(0, 0)
+        if(!data.rematch && !data.resumed) window.scrollTo(0, 0)
 
         Game.state = 'playing'
         Game.rematchOffer = null
         Game.drawOffer = null
-        Game.check = null
+        if(!data.resumed) Game.check = null
+        if(data.resumed) addSystemMessage('You\'re back in the game.')
         if(data.rematch){
             const you = Game.playerColor == 'white' || Game.playerColor == 'black' ? ` You have ${Game.playerColor == 'white' ? 'White' : 'Black'}.` : ''
             addSystemMessage(`Rematch started.${you}`)

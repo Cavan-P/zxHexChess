@@ -13,6 +13,9 @@ matchmaker.profiles = profiles
 
 const MAX_REGISTRATIONS_PER_CONNECTION = 3
 
+// Proxies cut connections that go quiet (often after a minute), so ping well inside that.
+const PING_INTERVAL_MS = +process.env.PING_INTERVAL_MS || 25000
+
 const LAB_ENABLED = process.env.ENABLE_BOT_LAB == '1'
 
 // ------ Live lab view ------
@@ -73,12 +76,12 @@ const send = (socket, msg) => {
     if(socket.readyState == 1) socket.send(JSON.stringify(msg))
 }
 
-const joinRoom = (socket, room) => {
+const joinRoom = (socket, room, options) => {
     if(socket.room && socket.room != room) socket.room.handleMessage(socket, { type: 'leaveRoom' })
 
     socket.room = room
-    room.addClient(socket)
-    send(socket, { type: 'roomJoined', code: room.id })
+    room.addClient(socket, options)
+    send(socket, { type: 'roomJoined', code: room.id, resumed: Boolean(options) })
 }
 
 const runLabJob = (socket, job, label) => {
@@ -194,6 +197,23 @@ const handlers = {
         const room = matchmaker.getRoom(data.code)
         if(!room) return send(socket, { type: 'error', message: 'Room not found' })
         joinRoom(socket, room)
+    },
+
+    // Back into a game after a refresh or a dropped connection. With a seat token you get your seat;
+    // without one (spectators) you go back to watching. onlyIfVacant: don't take the seat from another
+    // open tab.
+    resumeRoom(socket, data){
+        const room = matchmaker.getRoom(data.code)
+        const seat = room?.seatOf(data.token)
+        if(!room || room.destroyed || (data.token && !seat) || (seat && data.onlyIfVacant && room.isSeatFilled(seat))){
+            return send(socket, { type: 'resumeFailed' })
+        }
+        joinRoom(socket, room, seat ? { seatToken: data.token } : { spectate: true })
+    },
+
+    // The page's own check that the connection still works (it can't see websocket pings).
+    ping(socket){
+        send(socket, { type: 'pong' })
     },
 
     startTournament(socket, data){
@@ -350,8 +370,20 @@ module.exports = function attachWebSocket(server){
         for(const client of wss.clients) if(client.readyState == 1) client.send(msg)
     }
 
+    // Keeps quiet connections open, and drops ones that stopped answering.
+    const pinger = setInterval(_ => {
+        for(const client of wss.clients){
+            if(!client.isAlive){ client.terminate(); continue }
+            client.isAlive = false
+            client.ping()
+        }
+    }, PING_INTERVAL_MS)
+    wss.on('close', _ => clearInterval(pinger))
+
     wss.on('connection', socket => {
         socket.room = null
+        socket.isAlive = true
+        socket.on('pong', _ => { socket.isAlive = true })
 
         socket.on('error', e => console.error('Websocket error:', e.message))
 

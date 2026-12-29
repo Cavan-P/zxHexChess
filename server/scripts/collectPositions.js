@@ -1,7 +1,9 @@
 // Collects training positions for Texel tuning (scripts/texelTune.js): plays fast games between
 // strong evaluation genomes and records every quiet position with how the game ended.
 //
-//   npm run collect -- [games=500] [--depth 4] [--ms 200]
+//   npm run collect -- [games=500] [--depth 4] [--ms 200] [--hours H]
+//
+// --hours keeps starting games until that long has passed, instead of playing a set number.
 //
 // Appends to data/texel/positions.jsonl, one { fen, turn, r } per line, where r is White's score
 // (1 win, 0.75 stalemate win, 0.5 draw, 0 loss). Run it in the background for as long as you like - more positions
@@ -21,7 +23,8 @@ const { parseFen } = require('../src/game/moves')
 
 const args = process.argv.slice(2)
 const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i >= 0 ? +args[i + 1] : fallback }
-const games = Math.max(1, Math.floor(+args.find(a => /^\d+$/.test(a)) || 500))
+const hours = flag('hours', 0)
+const games = hours > 0 ? Infinity : Math.max(1, Math.floor(+args.find((a, i) => /^\d+$/.test(a) && !args[i - 1]?.startsWith('--')) || 500))
 const depth = flag('depth', 4)
 const timeMs = flag('ms', 200)
 
@@ -73,13 +76,21 @@ const playOne = async g => {
     done++
 
     const rate = done / ((Date.now() - started) / 3600000)
-    console.log(`[${done}/${games}] ${white.name} vs ${black.name}: ${result.winner || 'draw'} (${result.reason}, ${plies} plies) +${lines.length} positions · ${saved} saved · ~${Math.round(rate)} games/h`)
+    console.log(`[${done}${hours > 0 ? '' : `/${games}`}] ${white.name} vs ${black.name}: ${result.winner || 'draw'} (${result.reason}, ${plies} plies) +${lines.length} positions · ${saved} saved · ~${Math.round(rate)} games/h`)
 }
 
 const main = async _ => {
-    console.log(`Collecting from ${games} games (depth ${depth}, ${timeMs} ms/move, ${POOL_SIZE} at a time) into ${path.relative(process.cwd(), OUT)}`)
+    console.log(`Collecting from ${hours > 0 ? `${hours} h of` : games} games (depth ${depth}, ${timeMs} ms/move, ${POOL_SIZE} at a time) into ${path.relative(process.cwd(), OUT)}`)
     console.log(`Players: ${players.map(p => p.name).join(', ')}\n`)
-    await Promise.all(Array.from({ length: games }, (_, g) => playOne(g)))
+    const deadline = hours > 0 ? started + hours * 3600000 : Infinity
+    let next = 0, failed = 0
+    await Promise.all(Array.from({ length: POOL_SIZE }, async _ => { 
+        while(next < games && Date.now() < deadline){
+            // One broken game shouldn't end a night's run, but a run where they all break should stop.
+            try { await playOne(next++) }
+            catch(e){ console.error(`Game skipped: ${e.message}`); if(++failed > 20 && failed > done) throw e }
+        }
+    }))
     const total = fs.readFileSync(OUT, 'utf8').split('\n').filter(Boolean).length
     console.log(`\nDone: ${saved} new positions, ${total} in the file.`)
 }

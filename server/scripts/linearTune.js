@@ -65,12 +65,14 @@ if(!isMainThread){
 
     const lines = fs.readFileSync(DATA, 'utf8').split('\n')
     const total = Math.min(max, lines.length)
-    const out = { phase: [], result: [], isVal: [], len: [], idx: [], val: [], baseEval: [], line: [] }
+    const out = { phase: [], result: [], isVal: [], len: [], idx: [], val: [], baseEval: [], line: [], moved: [] }
     let settledCount = 0
     for(let li = shard; li < total; li += shards){
         if(!lines[li]) continue
         const { fen, turn, r } = JSON.parse(lines[li])
-        const leaf = settle(parseFen(fen), turn, -Infinity, Infinity, 8)
+        const board = parseFen(fen)
+        const leaf = settle(board, turn, -Infinity, Infinity, 8)
+        out.moved.push(leaf.board == board ? 0 : 1)
         const base = evaluateWeighted(leaf.board, 'white', null, baseGenome, leaf.turn)
         const f = extractFeatures(leaf.board, leaf.turn, base)
         out.phase.push(f.phase); out.result.push(r); out.isVal.push(Math.floor(li / BLOCK) % 10 == 7 ? 1 : 0)
@@ -82,9 +84,9 @@ if(!isMainThread){
     for(let k = 0; k < out.idx.length; k++){ idx.set(out.idx[k], o); val.set(out.val[k], o); o += out.idx[k].length }
     const msg = {
         phase: Float32Array.from(out.phase), result: Float32Array.from(out.result), isVal: Uint8Array.from(out.isVal),
-        len: Int32Array.from(out.len), idx, val, baseEval: Float32Array.from(out.baseEval), line: Int32Array.from(out.line)
+        len: Int32Array.from(out.len), idx, val, baseEval: Float32Array.from(out.baseEval), line: Int32Array.from(out.line), moved: Uint8Array.from(out.moved)
     }
-    parentPort.postMessage(msg, [msg.phase.buffer, msg.result.buffer, msg.isVal.buffer, msg.len.buffer, idx.buffer, val.buffer, msg.baseEval.buffer, msg.line.buffer])
+    parentPort.postMessage(msg, [msg.phase.buffer, msg.result.buffer, msg.isVal.buffer, msg.len.buffer, idx.buffer, val.buffer, msg.baseEval.buffer, msg.line.buffer, msg.moved.buffer])
     return
 }
 
@@ -127,24 +129,25 @@ const parts = await Promise.all(Array.from({ length: shards }, (_, shard) => new
 const n = parts.reduce((a, p) => a + p.phase.length, 0)
 const nnz = parts.reduce((a, p) => a + p.idx.length, 0)
 const idx = new Int16Array(nnz), val = new Float32Array(nnz)
-const start = new Int32Array(n + 1), phase = new Float32Array(n), result = new Float32Array(n), isVal = new Uint8Array(n), baseEval = new Float32Array(n), line = new Int32Array(n)
+const start = new Int32Array(n + 1), phase = new Float32Array(n), result = new Float32Array(n), isVal = new Uint8Array(n), baseEval = new Float32Array(n), line = new Int32Array(n), moved = new Uint8Array(n)
 {
     let i = 0, o = 0
     for(const p of parts){
-        phase.set(p.phase, i); result.set(p.result, i); isVal.set(p.isVal, i); baseEval.set(p.baseEval, i); line.set(p.line, i)
+        phase.set(p.phase, i); result.set(p.result, i); isVal.set(p.isVal, i); baseEval.set(p.baseEval, i); line.set(p.line, i); moved.set(p.moved, i)
         idx.set(p.idx, o); val.set(p.val, o)
         for(let k = 0; k < p.len.length; k++){ start[i + k] = o; o += p.len[k] }
         i += p.len.length
     }
     start[n] = o
 }
-// With --labels, only positions the labeller has scored are used.
+// With --labels, only positions the labeller has scored are used - and not ones settling changed:
+// their label is about the position before the captures, not the one the features come from.
 const label = new Float32Array(n).fill(NaN)
 if(useLabels){
     if(!fs.existsSync(LABELS)) throw new Error(`No labels yet - run "npm run label" first (${LABELS})`)
     const byLine = new Map()
     for(const l of fs.readFileSync(LABELS, 'utf8').split('\n')) if(l){ try { const o = JSON.parse(l); byLine.set(o.i, o.s) } catch(e){} }
-    for(let i = 0; i < n; i++){ const v = byLine.get(line[i]); if(v != null) label[i] = v }
+    for(let i = 0; i < n; i++){ const v = byLine.get(line[i]); if(v != null && !moved[i]) label[i] = v }
 }
 const trainIds = [], valIds = []
 for(let i = 0; i < n; i++) if(!useLabels || !isNaN(label[i])) (isVal[i] ? valIds : trainIds).push(i)

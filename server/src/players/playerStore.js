@@ -126,6 +126,43 @@ class PlayerStore {
         return { player: this.publicProfile(id) }
     }
 
+    findByName(name){
+        const lower = cleanName(name).toLowerCase()
+        return Object.values(this.players).find(p => p.name.toLowerCase() == lower) || null
+    }
+
+    remove(id){
+        if(!this.players[id]) return false
+        delete this.players[id]
+        this.save()
+        return true
+    }
+
+    // Takes one lost game off a player's record, as if it had never been played. `index` is its place
+    // in their rating history (default: the latest). Ratings after it move up by what it cost.
+    // The opponent's rating isn't touched. Returns { error } or { before, after }.
+    undoLoss(id, index = null){
+        const player = this.players[id]
+        if(!player) return { error: 'Unknown player' }
+        const history = player.history
+        index ??= history.length - 1
+        if(!Number.isInteger(index) || index < 1 || index >= history.length) return { error: 'No such game in the rating history' }
+
+        const cost = history[index - 1].elo - history[index].elo
+        if(cost <= 0 || !player.losses) return { error: 'That game didn\'t lower the rating, so it isn\'t a loss' }
+
+        const before = player.elo
+        history.splice(index, 1)
+        for(let i = index; i < history.length; i++) history[i].elo += cost
+        player.elo += cost
+        player.losses--
+        player.gamesPlayed--
+        player.peak = Math.max(player.peak, ...history.map(h => h.elo))
+        if(player.gamesPlayed >= PROVISIONAL_GAMES) player.titlePeak = Math.max(player.titlePeak || 0, player.elo)
+        this.save()
+        return { before, after: player.elo }
+    }
+
     get(id){
         return this.players[id] ? this.publicProfile(id) : null
     }

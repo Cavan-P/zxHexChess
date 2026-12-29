@@ -13,9 +13,11 @@
     "train": "node scripts/train.js",
     "overnight": "node scripts/overnight.js",
     "rate": "node scripts/rateBots.js",
+    "players": "node scripts/players.js",
     "linear-tune": "node scripts/linearTune.js",
     "label": "node scripts/labelPositions.js",
-    "iterate": "node scripts/iterate.js"
+    "iterate": "node scripts/iterate.js",
+    "tonight": "node scripts/iterate.js --collect 2 --hours 6 --games 300"
   },
   "keywords": [],
   "author": "",

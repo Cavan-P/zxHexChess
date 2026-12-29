@@ -94,7 +94,7 @@ Game.boardCenter = {
 
 // Returns [text, tone] for the status banner; tone picks its color.
 const status = _ => {
-    if(Game.disconnected) return ['Disconnected from server. Refresh to reconnect.', 'check']
+    if(Game.disconnected) return ['Connection lost. Reconnecting…', 'check']
     if(Game.viewPly != null){
         const n = Game.viewPly
         const label = n == 0 ? 'the starting position' : `move ${Math.ceil(n / 2)}${n % 2 ? '' : '…'}`

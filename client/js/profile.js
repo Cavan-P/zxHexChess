@@ -219,10 +219,11 @@ export const setupProfile = _ => {
     }
 
     // Called by network.js once the socket opens.
+    let signupOffered = false
     Game.onConnected = _ => {
         const saved = storage.get(STORAGE_KEY)
         if(saved?.playerId && saved?.token) send({ type: 'hello', playerId: saved.playerId, token: saved.token })
-        else if(!storage.get(SKIP_KEY)) openSignup()
+        else if(!storage.get(SKIP_KEY) && !signupOffered){ signupOffered = true; openSignup() }   // not again on every reconnect
         renderChip()
         requestLeaderboard()
         send({ type: 'getAchievementDefs' })

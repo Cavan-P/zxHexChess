@@ -59,6 +59,6 @@ test('the room is removed once everyone has left', _ => {
     const room = new Room('TEST2', { onEmpty: _ => { removed = true } })
     const a = fakeSocket()
     room.addClient(a)
-    room.removeClient(a)
+    room.handleMessage(a, { type: 'leaveRoom' })
     assert.ok(removed)
 })

@@ -78,6 +78,24 @@ export class Piece {
             }
         }
 
+        const myTurnNow = Game.turn == Game.playerColor
+
+        // The piece moved while it was being held (picked up again before the server confirmed its
+        // last move, or a queued premove played): it no longer leaves from where it was picked up.
+        if(this.originalCell != (myTurnNow ? this.currentCell : this.homeCell())){
+            clearSelection()
+            this.snapBack()
+            return
+        }
+
+        // Your turn ended while you were holding it (another piece's move was confirmed): from
+        // here on this is a premove.
+        if(!this.pickedForPremove && !myTurnNow){
+            this.pickedForPremove = true
+            Game.legalMoves = premoveTargets(this)
+            Game.onLegalMoves?.(this.originalCell.num, Game.legalMoves)
+        }
+
         // Released on its own cell: that's a tap. Select the piece (keeping its highlights) so the
         // next tap on a highlighted cell moves it - or deselect it if it was already selected.
         if(dropCell == this.originalCell){
@@ -92,7 +110,6 @@ export class Piece {
         // Picked up during the opponent's turn: queue it as a premove (or, if the turn arrived
         // while you were still holding the piece, play it now if it's legal).
         if(this.pickedForPremove){
-            const myTurnNow = Game.turn == Game.playerColor
             // If the turn arrived mid-drag, only a piece with no other premoves queued can play now.
             const ok = dropCell && (myTurnNow
                 ? this.originalCell == this.currentCell && !Game.premoves?.length && Game.legalMap?.[this.originalCell.num]?.includes(dropCell.num)
@@ -141,9 +158,7 @@ export class Piece {
         Game.pendingMove = {
             piece: this,
             from: this.originalCell.num,
-            to: cell.num,
-            originalX: this.startX,
-            originalY: this.startY
+            to: cell.num
         }
 
         this.targetX = cell.x

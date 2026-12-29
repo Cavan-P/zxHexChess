@@ -2,6 +2,7 @@ import { Game } from "./game.js"
 import { addChatMessage, addSystemMessage } from "./chat.js"
 import { setSystemMessage } from "./utils.js"
 import { play } from "./sound.js"
+import { currentSeat, saveSeat, forgetSeat } from "./session.js"
 import { executePremove, cancelPremove, refreshPremoves } from "./premove.js"
 
 const host = window.location.hostname
@@ -11,18 +12,99 @@ const send = msg => {
     if(Game.socket?.readyState == WebSocket.OPEN) Game.socket.send(JSON.stringify(msg))
 }
 
+// ------ Connection ------
+
+const PING_EVERY_MS = 20000
+const PONG_WITHIN_MS = 10000
+const MAX_RETRY_MS = 10000
+
+let connection = null        // the newest socket, open or still connecting
+let pingSentAt = null        // when we last asked "still there?", until anything is heard back
+let retryTimer = null
+let retries = 0
+let pageJustLoaded = true
+
 export const setupNetwork = onFenInit => {
+    Game.socket = connect(onFenInit)
+    clearInterval(setupNetwork.heartbeat)
+    setupNetwork.heartbeat = setInterval(_ => checkConnection(onFenInit), PING_EVERY_MS)
+    setupNetwork.heartbeat.unref?.()        // (only exists in the tests)
+
+    // Coming back to the tab or back online: find out now rather than at the next tick.
+    const wake = _ => { if(document.visibilityState != 'hidden') Game.disconnected ? reconnect(onFenInit) : checkConnection(onFenInit) }
+    document.addEventListener('visibilitychange', wake)
+    window.addEventListener('online', wake)
+}
+
+const checkConnection = onFenInit => {
+    if(connection?.readyState != WebSocket.OPEN) return
+    if(pingSentAt != null){
+        // A connection can die without the browser noticing (the computer slept, the wifi changed).
+        if(performance.now() - pingSentAt > PONG_WITHIN_MS) dropped(connection, onFenInit)
+        return
+    }
+    pingSentAt = performance.now()
+    send({ type: 'ping' })
+    setTimeout(_ => checkPong(onFenInit), PONG_WITHIN_MS + 100)
+}
+
+const checkPong = onFenInit => {
+    if(pingSentAt != null && performance.now() - pingSentAt > PONG_WITHIN_MS) dropped(connection, onFenInit)
+}
+
+const dropped = (socket, onFenInit) => {
+    if(socket != connection) return
+    connection = null
+    pingSentAt = null
+    Game.disconnected = true
+    socket.close()
+    clearTimeout(retryTimer)
+    retryTimer = setTimeout(_ => reconnect(onFenInit), Math.min(MAX_RETRY_MS, 500 * 2 ** retries++))
+}
+
+const reconnect = onFenInit => {
+    if(connection) return
+    clearTimeout(retryTimer)
+    connect(onFenInit)
+}
+
+// Back into the game we were in: after a drop, or after the page was refreshed.
+const resumeGame = _ => {
+    const inGame = Game.state == 'playing' || Game.state == 'gameOver'
+    if(inGame && Game.playerColor == 'spectator') return send({ type: 'resumeRoom', code: Game.roomCode })
+    // Another tab's game is only picked up when the page is first opened, never by a tab that
+    // was already sitting on the home screen.
+    const seat = currentSeat({ includeOtherTabs: pageJustLoaded })
+    pageJustLoaded = false
+    if(seat) send({ type: 'resumeRoom', ...seat })
+    else if(inGame) handleResumeFailed()
+}
+
+const handleResumeFailed = _ => {
+    forgetSeat()
+    if(Game.state == 'playing') Game.onGameLost?.('That game is no longer on the server, so it couldn\'t be resumed.')
+}
+
+const connect = onFenInit => {
     const protocol = window.location.protocol == 'https:' ? 'wss' : 'ws'
     const port = isLocal ? `:${window.location.port || 8000}` : ''
-    Game.socket = new WebSocket(`${protocol}://${host}${port}`)
+    const socket = new WebSocket(`${protocol}://${host}${port}`)
+    connection = socket
 
-    Game.socket.onopen = _ => {
+    socket.onopen = _ => {
+        if(socket != connection) return
+        Game.socket = socket
+        Game.disconnected = false
+        retries = 0
         Game.onConnected?.()
         send({ type: 'getBotList' })
         send({ type: 'getLobby' })
+        resumeGame()
     }
 
-    Game.socket.onmessage = msg => {
+    socket.onmessage = msg => {
+        if(socket != connection) return
+        pingSentAt = null
         const data = JSON.parse(msg.data)
 
         // Clock snapshots ride along on init/move/gameOver; remember when we got each one so the
@@ -38,14 +120,32 @@ export const setupNetwork = onFenInit => {
                 setRoomCodeDisplay(data.code)
                 return
 
+            case 'pong':
+                return
+
+            case 'seat':
+                saveSeat({ code: data.code, token: data.token })
+                return
+
+            case 'seatTaken':
+                forgetSeat({ thisTabOnly: true })
+                Game.onGameLost?.('This game was opened in another tab or window.')
+                return
+
+            case 'resumeFailed':
+                handleResumeFailed()
+                return
+
             case 'roomJoined':
+                Game.roomCode = data.code
+                Game.pendingMove = null
                 Game.endSoundPlayed = false
                 Game.premoves = []
                 Game.onRoomJoined?.(data)
                 if(data.code) setRoomCodeDisplay(data.code)
                 onFenInit(Game.fen)
                 if(Game.result) handleGameOver(Game.result, { quiet: true })
-                else play('start')
+                else if(!data.resumed) play('start')
                 return
 
             case 'error':
@@ -119,12 +219,9 @@ export const setupNetwork = onFenInit => {
 
             case 'illegalMove':
                 play('illegal')
-                if(Game.pendingMove){
-                    const { piece, originalX, originalY } = Game.pendingMove
-                    piece.targetX = originalX
-                    piece.targetY = originalY
-                    piece.currentCell = piece.originalCell
-                }
+                // Only the drawing is ahead of the server: currentCell changes when a move is
+                // confirmed, so it's always the right place to go back to.
+                Game.pendingMove?.piece.snapBack()
 
                 Game.pendingMove = null
                 Game.selectedPiece = null
@@ -216,10 +313,8 @@ export const setupNetwork = onFenInit => {
         }
     }
 
-    Game.socket.onclose = _ => {
-        setSystemMessage('Disconnected from server - refresh to reconnect')
-        Game.disconnected = true
-    }
+    socket.onclose = _ => dropped(socket, onFenInit)
+    return socket
 }
 
 // Which sound a move makes: promotion > check > capture > plain move.
@@ -320,7 +415,7 @@ export const sendResign = _ => send({ type: 'resign' })
 export const sendOfferDraw = _ => send({ type: 'offerDraw' })
 export const sendAcceptDraw = _ => send({ type: 'acceptDraw' })
 export const sendDeclineDraw = _ => send({ type: 'declineDraw' })
-export const sendLeaveRoom = _ => send({ type: 'leaveRoom' })
+export const sendLeaveRoom = _ => { forgetSeat(); send({ type: 'leaveRoom' }) }
 
 const colorName = color => color == 'white' ? 'White' : 'Black'
 
