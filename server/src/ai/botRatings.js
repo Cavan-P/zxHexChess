@@ -4,17 +4,14 @@ const { readGames } = require('./gameLog')
 const { botVersion } = require('./botVersion')
 const { fitRatings } = require('./ratingFit')
 
-// The rating anchor: Milo Pruitt is 400 by definition (he finishes games and knows checkmate, but
-// only notices a mate in one about half the time). Everyone else is measured against him.
+// The rating anchor: Milo Pruitt is 400 by definition (he finishes games and knows checkmate, but only notices a mate in one about half the time). Everyone else is measured against him.
 const ANCHOR = { id: 'miloPruitt', elo: 400 }
-// Lowest rating shown. Only a display floor: the fit itself never sees it, so it can't add points
-// to the pool the way clamping inside a game-by-game update does.
+// Lowest rating shown. Only a display floor: the fit itself never sees it, so it can't add points to the pool the way clamping inside a game-by-game update does.
 const FLOOR = 100
 
-// Re-fits every bot's rating from the full game log.
-//   allVersions: also count games played by older versions of a bot (normally they're dropped,
-//                because a reworked bot is a different player).
-// Returns { ok, reason?, rows, whiteAdvantage, gamesUsed, gamesSkipped, anchor }.
+/* Re-fits every bot's rating from the full game log.
+     allVersions: also count games played by older versions of a bot (normally they're dropped, because a reworked bot is a different player).
+   Returns { ok, reason?, rows, whiteAdvantage, gamesUsed, gamesSkipped, anchor }. */
 const computeRatings = ({ allVersions = false, logPath } = {}) => {
     const current = {}
     for(const b of botManager.getBotList()) current[b.id] = botVersion(b.id)

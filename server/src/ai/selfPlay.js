@@ -2,10 +2,7 @@ const { GameState, START_FEN } = require('../game/rules')
 
 const yieldToEventLoop = _ => new Promise(resolve => setImmediate(resolve))
 
-// Plays one full headless game between two bot play functions using the same rules as live rooms.
-// Returns { result: 'white'|'black'|'draw', reason, plies }. A Gliński stalemate counts as a win
-// for the stalemating side (it's worth ¾ of a point, but Elo here only tracks win/loss/draw).
-// `noProgressLimit` lets training cut dull games short of the full 50-move rule.
+// Plays one full headless game between two bot play functions using the same rules as live rooms. Returns { result: 'white'|'black'|'draw', reason, plies }. A Gliński stalemate counts as a win for the stalemating side (it's worth ¾ of a point, but Elo here only tracks win/loss/draw). `noProgressLimit` lets training cut dull games short of the full 50-move rule.
 const playGame = async ({ playA, playB, maxPlies = 300, noProgressLimit = 100, fen = START_FEN } = {}) => {
     const game = new GameState({ fen })
 

@@ -80,24 +80,21 @@ export class Piece {
 
         const myTurnNow = Game.turn == Game.playerColor
 
-        // The piece moved while it was being held (picked up again before the server confirmed its
-        // last move, or a queued premove played): it no longer leaves from where it was picked up.
+        // The piece moved while it was being held (picked up again before the server confirmed its last move, or a queued premove played): it no longer leaves from where it was picked up.
         if(this.originalCell != (myTurnNow ? this.currentCell : this.homeCell())){
             clearSelection()
             this.snapBack()
             return
         }
 
-        // Your turn ended while you were holding it (another piece's move was confirmed): from
-        // here on this is a premove.
+        // Your turn ended while you were holding it (another piece's move was confirmed): from here on this is a premove.
         if(!this.pickedForPremove && !myTurnNow){
             this.pickedForPremove = true
             Game.legalMoves = premoveTargets(this)
             Game.onLegalMoves?.(this.originalCell.num, Game.legalMoves)
         }
 
-        // Released on its own cell: that's a tap. Select the piece (keeping its highlights) so the
-        // next tap on a highlighted cell moves it - or deselect it if it was already selected.
+        // Released on its own cell: that's a tap. Select the piece (keeping its highlights) so the next tap on a highlighted cell moves it - or deselect it if it was already selected.
         if(dropCell == this.originalCell){
             this.snapBack()
             if(this.wasSelected) clearSelection()
@@ -107,8 +104,7 @@ export class Piece {
 
         clearSelection()
 
-        // Picked up during the opponent's turn: queue it as a premove (or, if the turn arrived
-        // while you were still holding the piece, play it now if it's legal).
+        // Picked up during the opponent's turn: queue it as a premove (or, if the turn arrived while you were still holding the piece, play it now if it's legal).
         if(this.pickedForPremove){
             // If the turn arrived mid-drag, only a piece with no other premoves queued can play now.
             const ok = dropCell && (myTurnNow
@@ -131,8 +127,7 @@ export class Piece {
             return
         }
 
-        // Park the piece on its new cell right away. Its animation target must move too, or it
-        // slides back to where it came from while waiting for the server to confirm the move.
+        // Park the piece on its new cell right away. Its animation target must move too, or it slides back to where it came from while waiting for the server to confirm the move.
         this.sendMove(dropCell)
         this.x = dropCell.x
         this.y = dropCell.y
@@ -202,14 +197,12 @@ export class Piece {
                 this.isDragging = true
                 this.pickedForPremove = !myTurn
 
-                // Measure from the cell itself, not from where the piece happens to be drawn: it
-                // may still be mid-slide, and snapping back there would strand it between cells.
+                // Measure from the cell itself, not from where the piece happens to be drawn: it may still be mid-slide, and snapping back there would strand it between cells.
                 this.originalCell = myTurn ? this.currentCell : this.homeCell()
                 this.startX = this.originalCell.x
                 this.startY = this.originalCell.y
 
-                // Legal moves for this turn arrive with the opponent's move, so highlights can show
-                // instantly. Only ask the server if we somehow don't have them.
+                // Legal moves for this turn arrive with the opponent's move, so highlights can show instantly. Only ask the server if we somehow don't have them.
                 const cached = Game.legalMap?.[this.originalCell.num]
                 if(!myTurn){
                     Game.legalMoves = premoveTargets(this)

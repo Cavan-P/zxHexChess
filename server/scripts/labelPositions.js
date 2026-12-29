@@ -1,19 +1,13 @@
-// Labels training positions with a deeper search's opinion, for scripts/linearTune.js ("distillation").
-//
-// A game result says who won 60-100 moves later, after plenty of mistakes - fine for material, too
-// noisy for positional details. A search score is about the position itself: the tuner can then
-// learn "what a deeper search would think here" (blended with the game result, see --lambda there).
-//
-//   npm run label -- [--ms 1000] [--depth 20] [--bot adaKessler] [--threads N] [--hours H]
-//
-// Each position in data/texel/positions.jsonl gets searched for --ms milliseconds (or to --depth,
-// whichever comes first) by the bot's evaluation and Ada's full search, and one line goes to
-// data/texel/labels.jsonl:  { i: <line in positions.jsonl>, s: <score in pawns, White's view>, d: <depth> }
-//
-// Positions are visited in a fixed shuffled order, so stopping early still leaves a sample spread
-// across all the games. It saves as it goes and picks up where it left off: just Ctrl-C when you
-// need the machine back, and run it again later. Rough speed: (threads) positions per second at 1000 ms.
-// --hours stops it cleanly after that long (used by scripts/iterate.js to chain the next steps).
+/* Labels training positions with a deeper search's opinion, for scripts/linearTune.js ("distillation").
+
+   A game result says who won 60-100 moves later, after plenty of mistakes - fine for material, too noisy for positional details. A search score is about the position itself: the tuner can then learn "what a deeper search would think here" (blended with the game result, see --lambda there).
+
+     npm run label -- [--ms 1000] [--depth 20] [--bot adaKessler] [--threads N] [--hours H]
+
+   Each position in data/texel/positions.jsonl gets searched for --ms milliseconds (or to --depth, whichever comes first) by the bot's evaluation and Ada's full search, and one line goes to data/texel/labels.jsonl:  { i: <line in positions.jsonl>, s: <score in pawns, White's view>, d: <depth> }
+
+   Positions are visited in a fixed shuffled order, so stopping early still leaves a sample spread across all the games. It saves as it goes and picks up where it left off: just Ctrl-C when you need the machine back, and run it again later. Rough speed: (threads) positions per second at 1000 ms.
+   --hours stops it cleanly after that long (used by scripts/iterate.js to chain the next steps). */
 const fs = require('fs')
 const os = require('os')
 const path = require('path')

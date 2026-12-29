@@ -1,13 +1,10 @@
-// A/B match between two bots, for measuring whether a newly trained version is really stronger.
-// Colours alternate every game; results do NOT touch the Elo ratings (eloRatings.json).
-//
-//   npm run match -- adaKessler adaKesslerV1 100 [--seconds 1]
-//
-// --seconds plays trained bots at that time per move instead of their own (5 s for Ada). Which one
-// is stronger mostly holds at faster speeds, so this gets a reliable answer in far less time.
-//
-// Prints the score, the Elo difference it implies with a rough 95% interval, and a verdict.
-// Games run on the training worker threads, several at a time.
+/* A/B match between two bots, for measuring whether a newly trained version is really stronger. Colours alternate every game; results do NOT touch the Elo ratings (eloRatings.json).
+
+     npm run match -- adaKessler adaKesslerV1 100 [--seconds 1]
+
+   --seconds plays trained bots at that time per move instead of their own (5 s for Ada). Which one is stronger mostly holds at faster speeds, so this gets a reliable answer in far less time.
+
+   Prints the score, the Elo difference it implies with a rough 95% interval, and a verdict. Games run on the training worker threads, several at a time. */
 const botManager = require('../src/ai/botManager')
 const { playTrainingGame, shutdown, POOL_SIZE } = require('../src/ai/trainPool')
 
@@ -15,9 +12,7 @@ const argv = process.argv.slice(2)
 const secIdx = argv.indexOf('--seconds')
 const botTimeMs = secIdx >= 0 ? Math.round(Math.min(60, Math.max(0.1, +argv[secIdx + 1] || 1)) * 1000) : undefined
 if(secIdx >= 0) argv.splice(secIdx, 2)
-// --features '{"pvs":true}': search experiments (engine.js SEARCH_FEATURES) switched on for side A only,
-// so `npm run match -- adaKessler adaKessler 200 --seconds 0.5 --features '{"pvs":true}'` measures one
-// change against the unchanged engine. Needs --seconds (it applies to trained bots' searches).
+// --features '{"pvs":true}': search experiments (engine.js SEARCH_FEATURES) switched on for side A only, so `npm run match -- adaKessler adaKessler 200 --seconds 0.5 --features '{"pvs":true}'` measures one change against the unchanged engine. Needs --seconds (it applies to trained bots' searches).
 const featIdx = argv.indexOf('--features')
 const featuresA = featIdx >= 0 ? JSON.parse(argv[featIdx + 1]) : null
 if(featIdx >= 0) argv.splice(featIdx, 2)

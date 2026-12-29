@@ -1,7 +1,6 @@
-// Speed check for the evaluator and the search: evaluations per second over a fixed position set,
-// and the time a fixed-depth search takes over 20 positions.
-//
-//   node scripts/benchEval.js
+/* Speed check for the evaluator and the search: evaluations per second over a fixed position set, and the time a fixed-depth search takes over 20 positions.
+
+     node scripts/benchEval.js */
 const { evaluateWeighted, searchBot, PRESET_WEIGHTS } = require('../src/ai/engine')
 const { parseFen } = require('../src/game/moves')
 const { readEvolvedBot } = require('../src/ai/evolve')

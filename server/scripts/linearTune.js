@@ -1,28 +1,18 @@
-// Gradient tuning for the linear evaluation (src/ai/linearEval.js): fits every feature weight -
-// midgame and endgame - to the results of the games the positions came from
-// (scripts/collectPositions.js). Each position's features are worked out once; after that one pass
-// over 600k+ positions takes about a second, so hundreds of weights can be fitted together.
-//
-//   npm run linear-tune -- [--labels [--lambda 0.3]] [--no-base] [--from adaKessler] [--base adaKesslerV5] [--epochs 30] [--l2 1e-4] [--write]
-//
-//   --labels   fit to a blend of the game result and a deeper search's score (scripts/labelPositions.js)
-//              instead of the result alone - a far less noisy signal. Only labelled positions are used.
-//   --no-base  a standalone linear evaluation without the base feature: half the cost per position.
-//   --from     start from a linear bot's weights (Ada's now: --from adaKessler); still saved as Ada Linear.
-//
-// How it works:
-//   - Each recorded position is first "settled": a capture-only search plays out any pending
-//     captures, and the quiet position it ends in is what gets learned from (standard Texel
-//     practice - otherwise a piece about to be taken muddles every weight).
-//   - The base bot's whole evaluation (Ada v5's classic one by default) is one feature, starting at weight 1, and
-//     every other weight starts at 0 and is held near it (L2). So the tuner learns corrections on
-//     top of an evaluation that already plays well, not an evaluation from scratch.
-//   - It predicts each result as sigmoid(K * eval), with K fitted to the base evaluation so scores
-//     stay in pawns, and minimises the log-loss with Adam. 10% of the positions (in blocks, so
-//     whole games stay together) are held back; the weights with the best held-out error are kept.
-//
-// --write saves the result as "Ada Linear" (adaLinear, lab-only) for matches against Ada:
-//   npm run match -- adaLinear adaKessler 40 --seconds 0.5
+/* Gradient tuning for the linear evaluation (src/ai/linearEval.js): fits every feature weight - midgame and endgame - to the results of the games the positions came from (scripts/collectPositions.js). Each position's features are worked out once; after that one pass over 600k+ positions takes about a second, so hundreds of weights can be fitted together.
+
+     npm run linear-tune -- [--labels [--lambda 0.3]] [--no-base] [--from adaKessler] [--base adaKesslerV5] [--epochs 30] [--l2 1e-4] [--write]
+
+     --labels   fit to a blend of the game result and a deeper search's score (scripts/labelPositions.js) instead of the result alone - a far less noisy signal. Only labelled positions are used.
+     --no-base  a standalone linear evaluation without the base feature: half the cost per position.
+     --from     start from a linear bot's weights (Ada's now: --from adaKessler); still saved as Ada Linear.
+
+   How it works:
+     - Each recorded position is first "settled": a capture-only search plays out any pending captures, and the quiet position it ends in is what gets learned from (standard Texel practice - otherwise a piece about to be taken muddles every weight).
+     - The base bot's whole evaluation (Ada v5's classic one by default) is one feature, starting at weight 1, and every other weight starts at 0 and is held near it (L2). So the tuner learns corrections on top of an evaluation that already plays well, not an evaluation from scratch.
+     - It predicts each result as sigmoid(K * eval), with K fitted to the base evaluation so scores stay in pawns, and minimises the log-loss with Adam. 10% of the positions (in blocks, so whole games stay together) are held back; the weights with the best held-out error are kept.
+
+   --write saves the result as "Ada Linear" (adaLinear, lab-only) for matches against Ada:
+     npm run match -- adaLinear adaKessler 40 --seconds 0.5 */
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
@@ -110,8 +100,7 @@ const main = async _ => {
 const fromId = opt('from', null)
 const from = fromId ? readEvolvedBot(fromId) : null
 if(fromId && !from?.genome.linear) throw new Error(`${fromId} isn't a bot with a linear evaluation`)
-// A standalone linear bot (no base inside) is continued as standalone; the classic base genome is
-// then only the yardstick K is fitted to and the error is compared against.
+// A standalone linear bot (no base inside) is continued as standalone; the classic base genome is then only the yardstick K is fitted to and the error is compared against.
 if(from && !from.genome.base) noBase = true
 const baseId = opt('base', 'adaKesslerV5')     // Ada's last classic (hand-built) evaluation
 const baseGenome = from?.genome.base || readEvolvedBot(baseId)?.genome
@@ -140,8 +129,7 @@ const start = new Int32Array(n + 1), phase = new Float32Array(n), result = new F
     }
     start[n] = o
 }
-// With --labels, only positions the labeller has scored are used - and not ones settling changed:
-// their label is about the position before the captures, not the one the features come from.
+// With --labels, only positions the labeller has scored are used - and not ones settling changed: their label is about the position before the captures, not the one the features come from.
 const label = new Float32Array(n).fill(NaN)
 if(useLabels){
     if(!fs.existsSync(LABELS)) throw new Error(`No labels yet - run "npm run label" first (${LABELS})`)
@@ -156,8 +144,7 @@ console.log(`${n.toLocaleString()} positions (${trainIds.length.toLocaleString()
 
 // ---- Model ----
 const theta = new Float64Array(2 * NB)          // [mid0, end0, mid1, end1, ...]
-// --no-base: a standalone linear evaluation (no base feature, so it costs half as much to run),
-// starting from the base genome's material values.
+// --no-base: a standalone linear evaluation (no base feature, so it costs half as much to run), starting from the base genome's material values.
 const init = from ? from.genome.linear : noBase ? linearFromGenome(baseGenome) : { base: [1, 1] }
 if(from) console.log(`Starting from ${from.name}'s weights`)
 FEATURE_NAMES.forEach((name, i) => { if(init[name]){ theta[2 * i] = init[name][0]; theta[2 * i + 1] = init[name][1] } })

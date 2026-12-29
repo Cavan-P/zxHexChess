@@ -1,18 +1,16 @@
-// Unattended improvement loop: train Ada, then match her against her latest frozen snapshot, then
-// keep or undo the training based on the result. Meant to run overnight with the server stopped.
-//
-//   npm run overnight -- [--rounds 1] [--gens 30] [--pop 16] [--games 2] [--match 100] [--match-seconds 1] [--bot adaKessler]
-//
-// Each round:
-//   1. backs up the bot's file (data/overnight/),
-//   2. trains it (scripts/train.js),
-//   3. plays it against its newest snapshot (scripts/match.js),
-//   4. decides:
-//        clearly stronger (95% interval above 0)  -> keep, and freeze a new snapshot (v3, v4, ...)
-//        scored over 50% but not conclusive       -> keep, no snapshot (the next round builds on it)
-//        scored 50% or less                       -> undo: the bot's file goes back to the backup
-// A summary of every round is appended to data/overnight/summary.txt. On macOS the Mac is kept
-// awake (caffeinate) until it finishes.
+/* Unattended improvement loop: train Ada, then match her against her latest frozen snapshot, then keep or undo the training based on the result. Meant to run overnight with the server stopped.
+
+     npm run overnight -- [--rounds 1] [--gens 30] [--pop 16] [--games 2] [--match 100] [--match-seconds 1] [--bot adaKessler]
+
+   Each round:
+     1. backs up the bot's file (data/overnight/),
+     2. trains it (scripts/train.js),
+     3. plays it against its newest snapshot (scripts/match.js),
+     4. decides:
+          clearly stronger (95% interval above 0)  -> keep, and freeze a new snapshot (v3, v4, ...)
+          scored over 50% but not conclusive       -> keep, no snapshot (the next round builds on it)
+          scored 50% or less                       -> undo: the bot's file goes back to the backup
+   A summary of every round is appended to data/overnight/summary.txt. On macOS the Mac is kept awake (caffeinate) until it finishes. */
 const fs = require('fs')
 const path = require('path')
 const { fork, spawn } = require('child_process')

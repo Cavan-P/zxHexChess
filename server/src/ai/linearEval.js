@@ -1,16 +1,8 @@
-// A "linear" evaluation: the score is a weighted sum of features, every weight tapered between a
-// midgame and an endgame value. Because the score is linear in its weights, a gradient tuner
-// (scripts/linearTune.js) can fit hundreds of them at once against game results - far more than
-// evolution or one-knob-at-a-time Texel tuning can handle.
-//
-// A bot uses it by giving evaluateWeighted a genome of the form { linear: { "<feature>": [mid, end], ... } },
-// optionally with `base: <another genome>` whose score becomes the feature "base".
-// Features missing from the genome count as 0, so new features can be added without breaking old
-// genomes. Changing what an existing feature measures changes those bots: bump ENGINE_VERSION.
-//
-// Features are counted White minus Black. Black's pieces are read on the board turned 180 degrees
-// (every coordinate negated - the same view pawnRank uses), and the piece-square tables are also
-// mirrored left/right, so each table has one entry per pair of mirror-image cells.
+/* A "linear" evaluation: the score is a weighted sum of features, every weight tapered between a midgame and an endgame value. Because the score is linear in its weights, a gradient tuner (scripts/linearTune.js) can fit hundreds of them at once against game results - far more than evolution or one-knob-at-a-time Texel tuning can handle.
+
+   A bot uses it by giving evaluateWeighted a genome of the form { linear: { "<feature>": [mid, end], ... } }, optionally with `base: <another genome>` whose score becomes the feature "base". Features missing from the genome count as 0, so new features can be added without breaking old genomes. Changing what an existing feature measures changes those bots: bump ENGINE_VERSION.
+
+   Features are counted White minus Black. Black's pieces are read on the board turned 180 degrees (every coordinate negated - the same view pawnRank uses), and the piece-square tables are also mirrored left/right, so each table has one entry per pair of mirror-image cells. */
 const { parseFen, coordToIndex } = require('../game/moves')
 const { rookRays, bishopRays, knightJumps, kingSteps, pawnCaptures, pawnForward } = require('./fastMoves')
 
@@ -107,8 +99,7 @@ const F_OUTPOST = def('knightOutpost')
 const F_MOPUP = def('mopUp')
 const F_PAWNLESS = def('pawnlessSmallLead')                             // stronger side has no pawns and leads by a minor or less
 const F_NOWIN = def('cannotWin')                                        // stronger side has no pawns and a minor at most
-// Another evaluation's score (White's view), when the genome has a `base` genome: the linear
-// terms then learn corrections on top of it instead of starting from nothing.
+// Another evaluation's score (White's view), when the genome has a `base` genome: the linear terms then learn corrections on top of it instead of starting from nothing.
 const F_BASE = def('base')
 const NB = NAMES.length
 

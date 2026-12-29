@@ -1,14 +1,11 @@
-// A fingerprint of what the search does, for checking that speed work changes nothing else.
-//
-// Runs fixed-depth searches (no time limit, no randomness) on a fixed set of positions and records,
-// for each one, the move found and how many positions were evaluated along the way. An optimization
-// that only makes the engine faster (a new board representation, hashing, make/unmake) must give the
-// exact same move AND the exact same evaluation count - any difference means the search tree changed.
-//
-//   node scripts/searchBaseline.js           # compare against test/fixtures/searchBaseline.json
-//   node scripts/searchBaseline.js --write   # record a new baseline (only when a change is meant to alter the search)
-//
-// test/searchBaseline.test.js runs the comparison as part of npm test.
+/* A fingerprint of what the search does, for checking that speed work changes nothing else.
+
+   Runs fixed-depth searches (no time limit, no randomness) on a fixed set of positions and records, for each one, the move found and how many positions were evaluated along the way. An optimization that only makes the engine faster (a new board representation, hashing, make/unmake) must give the exact same move AND the exact same evaluation count - any difference means the search tree changed.
+
+     node scripts/searchBaseline.js           # compare against test/fixtures/searchBaseline.json
+     node scripts/searchBaseline.js --write   # record a new baseline (only when a change is meant to alter the search)
+
+   test/searchBaseline.test.js runs the comparison as part of npm test. */
 const fs = require('fs')
 const path = require('path')
 const { iterativeDeepening, evaluateWeighted, searchStats, PRESET_WEIGHTS, ENGINE_VERSION, DEFAULT_STRONG_FEATURES } = require('../src/ai/engine')
@@ -19,9 +16,7 @@ const { samplePositions } = require('./evalBaseline')
 const FIXTURE = path.join(__dirname, '../test/fixtures/searchBaseline.json')
 const TEXEL = path.join(__dirname, '../data/texel/positions.jsonl')
 
-// Half random-play positions (odd, tactical, lots of hanging pieces), half from real strong games.
-// The strong-game positions are stored in the fixture itself, so the baseline doesn't depend on the
-// texel data (which is gitignored and gets regenerated).
+// Half random-play positions (odd, tactical, lots of hanging pieces), half from real strong games. The strong-game positions are stored in the fixture itself, so the baseline doesn't depend on the texel data (which is gitignored and gets regenerated).
 const pickPositions = _ => {
     const random = samplePositions(12, 1234).map(p => ({ ...p, source: 'random' }))
     const lines = fs.readFileSync(TEXEL, 'utf8').split('\n').filter(Boolean)
@@ -30,19 +25,15 @@ const pickPositions = _ => {
     return [...random, ...strong]
 }
 
-// Two setups that cover both evaluation paths and both search modes:
-//   ada    - a frozen Ada snapshot (extended evaluation terms), searched like a strong bot (check
-//            extensions, late move reductions, quiescence, DEFAULT_STRONG_FEATURES)
-//   master - the hand-made master preset, plain alpha-beta + quiescence
+/* Two setups that cover both evaluation paths and both search modes:
+     ada    - a frozen Ada snapshot (extended evaluation terms), searched like a strong bot (check extensions, late move reductions, quiescence, DEFAULT_STRONG_FEATURES)
+     master - the hand-made master preset, plain alpha-beta + quiescence */
 const SETUPS = {
     ada: { depth: 4, weights: _ => readEvolvedBot('adaKesslerV4').genome, opts: w => ({ variety: 0, extendChecks: true, prune: 'lmr', checkBonus: w.checkBonus, features: DEFAULT_STRONG_FEATURES }) },
     master: { depth: 3, weights: _ => PRESET_WEIGHTS.master, opts: _ => ({ variety: 0, extendChecks: false, prune: false }) }
 }
 
-// The search shuffles root moves with Math.random (so ties are broken at random in real games).
-// For a repeatable fingerprint, Math.random is swapped for a seeded generator, restarted for every
-// search. An optimized engine must still draw random numbers the same way to match - which it will,
-// as long as the root shuffle is left alone.
+// The search shuffles root moves with Math.random (so ties are broken at random in real games). For a repeatable fingerprint, Math.random is swapped for a seeded generator, restarted for every search. An optimized engine must still draw random numbers the same way to match - which it will, as long as the root shuffle is left alone.
 const seeded = seed => _ => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296
 
 const run = positions => {
@@ -52,8 +43,7 @@ const run = positions => {
         for(const [name, setup] of Object.entries(SETUPS)){
             const weights = setup.weights()
             results[name] = positions.map((p, i) => {
-                // `evals` counts evaluations the search asked for (cached or not), so it fingerprints
-                // the search tree; `computed` is how many actually ran after the evaluation cache.
+                // `evals` counts evaluations the search asked for (cached or not), so it fingerprints the search tree; `computed` is how many actually ran after the evaluation cache.
                 const evaluate = (b, c, ep, tm) => evaluateWeighted(b, c, ep, weights, tm)
                 const before = { ...searchStats }
                 Math.random = seeded(1000 + i)
@@ -83,8 +73,7 @@ module.exports = { run, compare, FIXTURE }
 
 if(require.main == module){
     if(process.argv.includes('--write')){
-        // Re-recording is how a deliberate behaviour change is accepted, and a behaviour change must
-        // come with a new ENGINE_VERSION (so bot version tags change and old games stop counting).
+        // Re-recording is how a deliberate behaviour change is accepted, and a behaviour change must come with a new ENGINE_VERSION (so bot version tags change and old games stop counting).
         const previous = fs.existsSync(FIXTURE) ? JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) : null
         const positions = previous?.positions || pickPositions()
         const results = run(positions)

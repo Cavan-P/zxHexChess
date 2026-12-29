@@ -1,16 +1,12 @@
-// What each bot says, and how much. Lines may use {name} (the opponent), {piece} and {cell}.
-//
-//   chattiness  0-1  how often optional comments fire
-//   awareness   0-1  how likely the bot is to notice tactics (hung pieces, sacrifices)
-//
-// A line can be a plain string, or when('condition', 'text') to require something on the board,
-// e.g. when('hasQueen', ...) so a bot never brags about a queen it has lost. If every line for an
-// event is ruled out, the bot simply stays quiet.
-//
-// Events (any a bot leaves out fall back to DEFAULT):
-//   greeting, idle, playerHangs, botBlunder, brilliantSac, playerChecks, botChecks, botCaptures,
-//   botPromotes, playerPromotes, winning, losing, drawish, win, winOther (won by resignation or
-//   abandonment), loss, draw, stalemateWin, stalemateLoss, replyHello, replyGG, reply
+/* What each bot says, and how much. Lines may use {name} (the opponent), {piece} and {cell}.
+
+     chattiness  0-1  how often optional comments fire
+     awareness   0-1  how likely the bot is to notice tactics (hung pieces, sacrifices)
+
+   A line can be a plain string, or when('condition', 'text') to require something on the board, e.g. when('hasQueen', ...) so a bot never brags about a queen it has lost. If every line for an event is ruled out, the bot simply stays quiet.
+
+   Events (any a bot leaves out fall back to DEFAULT):
+     greeting, idle, playerHangs, botBlunder, brilliantSac, playerChecks, botChecks, botCaptures, botPromotes, playerPromotes, winning, losing, drawish, win, winOther (won by resignation or abandonment), loss, draw, stalemateWin, stalemateLoss, replyHello, replyGG, reply */
 
 // A line that only makes sense when something is true on the board (conditions live in chatter.js).
 const when = (condition, text) => ({ when: condition, text })

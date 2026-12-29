@@ -1,17 +1,14 @@
-// One round of "Ada teaches herself", unattended:
-//   0. with --collect H: play fresh games for H hours and add their positions to data/texel/positions.jsonl
-//      (scripts/collectPositions.js) - needed the first time on a new machine
-//   1. label positions with Ada's own search  (scripts/labelPositions.js, for --hours)
-//   2. fit a new linear evaluation to those labels, starting from Ada's weights -> lab-only Ada Linear
-//   3. play Ada Linear against Ada              (scripts/match.js)
-// Nothing is promoted: read the summary at the end and decide.
-//
-//   npm run tonight        # everything, about 9 hours: 2 h of games, 6 h of labels, tune, 300-game match
-//   caffeinate -i npm run iterate -- [--collect 0] [--hours 14] [--games 100] [--seconds 0.5] [--ms 1000] [--lambda 0.3]
-//
-// Labels go to data/texel/labels-<Ada's version>.jsonl, so each new Ada gets a fresh file, and a
-// stopped run resumes where it left off when started again. The whole log is also written to
-// data/texel/iterate.log.
+/* One round of "Ada teaches herself", unattended:
+     0. with --collect H: play fresh games for H hours and add their positions to data/texel/positions.jsonl (scripts/collectPositions.js) - needed the first time on a new machine
+     1. label positions with Ada's own search  (scripts/labelPositions.js, for --hours)
+     2. fit a new linear evaluation to those labels, starting from Ada's weights -> lab-only Ada Linear
+     3. play Ada Linear against Ada              (scripts/match.js)
+   Nothing is promoted: read the summary at the end and decide.
+
+     npm run tonight        # everything, about 9 hours: 2 h of games, 6 h of labels, tune, 300-game match
+     caffeinate -i npm run iterate -- [--collect 0] [--hours 14] [--games 100] [--seconds 0.5] [--ms 1000] [--lambda 0.3]
+
+   Labels go to data/texel/labels-<Ada's version>.jsonl, so each new Ada gets a fresh file, and a stopped run resumes where it left off when started again. The whole log is also written to data/texel/iterate.log. */
 const fs = require('fs')
 const os = require('os')
 const path = require('path')

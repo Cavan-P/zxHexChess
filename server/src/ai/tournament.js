@@ -29,8 +29,7 @@ const buildSchedule = (botIds, gamesPerPairing) => buildPairings(botIds).flatMap
     }))
 )
 
-// Live view only: a quick game-by-game Elo estimate so standings move while the tournament runs.
-// It's never saved - the real ratings come from re-fitting the whole game log at the end.
+// Live view only: a quick game-by-game Elo estimate so standings move while the tournament runs. It's never saved - the real ratings come from re-fitting the whole game log at the end.
 const LIVE_K = 32
 const liveUpdate = (live, idA, idB, scoreA) => {
     const a = live[idA], b = live[idB]
@@ -46,12 +45,9 @@ const liveUpdate = (live, idA, idB, scoreA) => {
     }
 }
 
-// Round-robin tournament. Games run in parallel on the training worker threads (so they don't block
-// the server). Every game is appended to the game log with the versions of the bots that played it;
-// when the tournament ends, all bot ratings are re-fitted from the whole log (botRatings.js).
-//
-// Callbacks (all optional): onGameMove(id, { fen, from, to, ply }); onProgress({ id, pairing, white,
-// black, result, ratings, gamesPlayed, totalGames }) after each game.
+/* Round-robin tournament. Games run in parallel on the training worker threads (so they don't block the server). Every game is appended to the game log with the versions of the bots that played it; when the tournament ends, all bot ratings are re-fitted from the whole log (botRatings.js).
+
+   Callbacks (all optional): onGameMove(id, { fen, from, to, ply }); onProgress({ id, pairing, white, black, result, ratings, gamesPlayed, totalGames }) after each game. */
 const runTournament = async ({ botIds, gamesPerPairing = 2, schedule = buildSchedule(botIds, gamesPerPairing), onGameMove, onProgress, refit = true }) => {
     for(const id of botIds) if(!botManager.hasBot(id)) throw new Error(`Unknown bot id: ${id}`)
 

@@ -21,8 +21,7 @@ const setKey = (obj, key, value) => {
     for(const k of parts.slice(0, -1)) o = o[k]
     o[parts.at(-1)] = value
 }
-// How much switching one knob on changes White's evaluation of a position. A tapered knob is set
-// for both the middlegame and the endgame, unless an `end.` key is given explicitly.
+// How much switching one knob on changes White's evaluation of a position. A tapered knob is set for both the middlegame and the endgame, unless an `end.` key is given explicitly.
 const delta = (pieces, key, value, toMove = 'black') => {
     const on = structuredClone(base)
     setKey(on, key, value)

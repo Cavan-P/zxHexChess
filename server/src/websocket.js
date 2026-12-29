@@ -18,9 +18,8 @@ const PING_INTERVAL_MS = +process.env.PING_INTERVAL_MS || 25000
 
 const LAB_ENABLED = process.env.ENABLE_BOT_LAB == '1'
 
-// ------ Live lab view ------
-// The current training run or tournament, kept on the server so the Lab view can be opened (or
-// reloaded) at any point. Changes are batched and pushed to everyone watching a few times a second.
+/* ------ Live lab view ------
+   The current training run or tournament, kept on the server so the Lab view can be opened (or reloaded) at any point. Changes are batched and pushed to everyone watching a few times a second. */
 const lab = {
     mode: null,              // 'training' | 'tournament'
     names: {},               // tournament only: bot id -> { name, elo } at the start
@@ -62,8 +61,7 @@ const flushLab = _ => {
 
 let labJobRunning = false
 
-// Lab-only bots (frozen training snapshots) are only listed, and only playable bot-vs-bot, when the
-// lab is on; nobody can start a normal game against one.
+// Lab-only bots (frozen training snapshots) are only listed, and only playable bot-vs-bot, when the lab is on; nobody can start a normal game against one.
 const visibleBots = _ => LAB_ENABLED ? getBotList() : getBotList().filter(b => !b.labOnly)
 const isLabOnly = id => Boolean(getBotList().find(b => b.id == id)?.labOnly)
 
@@ -199,9 +197,7 @@ const handlers = {
         joinRoom(socket, room)
     },
 
-    // Back into a game after a refresh or a dropped connection. With a seat token you get your seat;
-    // without one (spectators) you go back to watching. onlyIfVacant: don't take the seat from another
-    // open tab.
+    // Back into a game after a refresh or a dropped connection. With a seat token you get your seat; without one (spectators) you go back to watching. onlyIfVacant: don't take the seat from another open tab.
     resumeRoom(socket, data){
         const room = matchmaker.getRoom(data.code)
         const seat = room?.seatOf(data.token)

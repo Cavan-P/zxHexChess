@@ -6,19 +6,14 @@ const botManager = require('./botManager')
 const eloStore = require('./eloStore')
 const { withNeutrals, mutate } = require('./genome')
 
-// Training games run shallow/fast - the goal here is discovering good weights quickly via many
-// games, not final playing strength (the bot we eventually write out searches much deeper). They
-// do use quiescence, like the finished bot, so weights aren't tuned to cover for a search that
-// stops halfway through a trade. Depth and time are overridable per run (depth 4+ also switches on
-// the strong-search features, including opening variety, so repeat games differ).
+// Training games run shallow/fast - the goal here is discovering good weights quickly via many games, not final playing strength (the bot we eventually write out searches much deeper). They do use quiescence, like the finished bot, so weights aren't tuned to cover for a search that stops halfway through a trade. Depth and time are overridable per run (depth 4+ also switches on the strong-search features, including opening variety, so repeat games differ).
 const TRAIN_DEPTH = 3
 const TRAIN_TIME_MS = 250
 // Long enough for most games to be decided in the endgame, so endgame skill counts in training.
 const TRAIN_MAX_PLIES = 250
 const TRAIN_NO_PROGRESS_LIMIT = 100  // the real 50-move rule (50 moves each = 100 plies)
 
-// How the finished bot plays (overridable per training run): it stops at whichever comes first,
-// the depth or the time limit, and always follows capture sequences to the end.
+// How the finished bot plays (overridable per training run): it stops at whichever comes first, the depth or the time limit, and always follows capture sequences to the end.
 const PLAY_DEPTH = 6
 const PLAY_TIME_MS = 5000
 
@@ -56,18 +51,11 @@ const playAll = async (players, games, settings, { onGameMove, onGameEnd }) => {
     return points
 }
 
-// Runs `generations` rounds of a population of mutated evaluation-weight genomes playing each
-// other; the top half (by points within the generation) survive and reseed the next generation.
-// Every game of a generation is played at once across the training worker pool.
-//
-// Points only mean something within one generation (they depend on who else was in it), so the
-// result isn't "most points ever": each generation's winner joins a hall of fame, and the last few
-// play a final playoff against each other. The playoff winner is returned.
-//
-// Callbacks (all optional): onGeneration({ generation, generations, games, playoff }) when a
-// generation (or the playoff) starts; onGameMove(id, { fen, from, to, ply }); onGameEnd(id, { result,
-// plies }); onProgress({ generation, generations, bestFitnessThisGen, bestFitnessEver, standings }).
-// paceMs: pause after each move so the games can be followed live (0 = full speed).
+/* Runs `generations` rounds of a population of mutated evaluation-weight genomes playing each other; the top half (by points within the generation) survive and reseed the next generation. Every game of a generation is played at once across the training worker pool.
+
+   Points only mean something within one generation (they depend on who else was in it), so the result isn't "most points ever": each generation's winner joins a hall of fame, and the last few play a final playoff against each other. The playoff winner is returned.
+
+   Callbacks (all optional): onGeneration({ generation, generations, games, playoff }) when a generation (or the playoff) starts; onGameMove(id, { fen, from, to, ply }); onGameEnd(id, { result, plies }); onProgress({ generation, generations, bestFitnessThisGen, bestFitnessEver, standings }). paceMs: pause after each move so the games can be followed live (0 = full speed). */
 const runEvolution = async ({ generations = 6, populationSize = 8, gamesPerMatch = 2, baseGenome = DEFAULT_WEIGHTS, trainDepth = TRAIN_DEPTH, trainMs = TRAIN_TIME_MS, mutationRate = 0.3, paceMs = 0, onGeneration, onGameMove, onGameEnd, onProgress } = {}) => {
     const base = withNeutrals(baseGenome)
     let population = [base, ...Array.from({ length: Math.max(0, populationSize - 1) }, _ => mutate(base, mutationRate))]
@@ -134,13 +122,11 @@ const toId = name => {
     return first.toLowerCase() + rest.join('')
 }
 
-// Writes the winning genome out as a real persona bot file (auto-registered by botManager's
-// directory scan on future restarts) and registers it immediately in the live process too.
+// Writes the winning genome out as a real persona bot file (auto-registered by botManager's directory scan on future restarts) and registers it immediately in the live process too.
 const EVOLVED_DIR = path.join(__dirname, 'strategies', 'evolved')
 const evolvedFile = id => path.join(EVOLVED_DIR, `${id}.js`)
 
-// Reads a previously trained bot's weights and training history back out of its file, so a new
-// run can carry on evolving it. Returns null if `id` isn't an evolved bot.
+// Reads a previously trained bot's weights and training history back out of its file, so a new run can carry on evolving it. Returns null if `id` isn't an evolved bot.
 const readEvolvedBot = id => {
     if(typeof id != 'string' || !/^[a-zA-Z0-9]+$/.test(id)) return null
     let source
@@ -221,9 +207,7 @@ module.exports = {
     return { id, name, filePath, generations: totalGenerations, updated: Boolean(meta.continueFrom) }
 }
 
-// Freezes an evolved bot as it is right now: a lab-only copy (`<id>V<n>`, "<name> v<n>") that never
-// changes again, so later versions can be measured against it and the pool keeps strong opponents.
-// The copy's starting Elo (written into its file) is the original's current rating.
+// Freezes an evolved bot as it is right now: a lab-only copy (`<id>V<n>`, "<name> v<n>") that never changes again, so later versions can be measured against it and the pool keeps strong opponents. The copy's starting Elo (written into its file) is the original's current rating.
 const snapshotEvolvedBot = id => {
     const original = readEvolvedBot(id)
     if(!original) throw new Error('Only bots made by training can be frozen')

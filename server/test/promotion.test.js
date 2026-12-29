@@ -24,8 +24,7 @@ test('a pawn reaching the far edge becomes a queen inside the search', _ => {
     assert.strictEqual(playOnCopy(bb, fromB, toB)[toB].piece, 'q')
 })
 
-// Rook + pawns one step from the edge against a lone bishop: the strong search must promote.
-// (Before ENGINE_VERSION 3 the search never turned pawns into queens and shuffled the rook instead.)
+// Rook + pawns one step from the edge against a lone bishop: the strong search must promote. (Before ENGINE_VERSION 3 the search never turned pawns into queens and shuffled the rook instead.)
 test('a winning side with pawns on the brink promotes', _ => {
     const promo = promotionCells.white
     for(let t = 0; t < 3; t++){

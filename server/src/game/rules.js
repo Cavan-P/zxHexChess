@@ -1,5 +1,4 @@
-// Single source of truth for applying moves and deciding when a game ends.
-// Used by live rooms, headless self-play (tournaments/training) and anything else that plays a game.
+// Single source of truth for applying moves and deciding when a game ends. Used by live rooms, headless self-play (tournaments/training) and anything else that plays a game.
 
 const {
     parseFen, boardToFen, generateFilteredLegals, isKingAttacked, coordToIndex,
@@ -17,18 +16,12 @@ const isValidCell = n => Number.isInteger(n) && n >= 0 && n < NUM_CELLS
 const isPromotionMove = (piece, to) =>
     piece.piece.toLowerCase() == 'p' && promotionCells[piece.color].includes(to)
 
-// Each cell has one of three shades; a bishop never leaves its shade. The "middle" shade is the
-// one the centre cell f6 has (white's f3 bishop, black's f9 bishop).
+// Each cell has one of three shades; a bishop never leaves its shade. The "middle" shade is the one the centre cell f6 has (white's f3 bishop, black's f9 bishop).
 const isMiddleShade = ([q, r]) => ((q - r) % 3 + 3) % 3 == 0
 
-// A dead position: no sequence of legal moves can ever reach checkmate, so the game is drawn.
-//
-// Gliński's board differs from the square board here. Exhaustive searches over every placement
-// show that a lone king CAN be checkmated by king + knight, and by king + a light- or dark-shade
-// bishop (a corner king has only five moves), so those are NOT draws - play continues, though the
-// mate can't be forced. But a middle-shade bishop can never deliver mate: not alone, not two of
-// them, and not against a defending middle-shade bishop. So the position is dead exactly when every
-// piece except the kings is a bishop on a middle-shade cell (including bare kings).
+/* A dead position: no sequence of legal moves can ever reach checkmate, so the game is drawn.
+
+   Gliński's board differs from the square board here. Exhaustive searches over every placement show that a lone king CAN be checkmated by king + knight, and by king + a light- or dark-shade bishop (a corner king has only five moves), so those are NOT draws - play continues, though the mate can't be forced. But a middle-shade bishop can never deliver mate: not alone, not two of them, and not against a defending middle-shade bishop. So the position is dead exactly when every piece except the kings is a bishop on a middle-shade cell (including bare kings). */
 const hasInsufficientMaterial = board =>
     board.every(c => !c.piece || c.piece.toLowerCase() == 'k' || (c.piece.toLowerCase() == 'b' && isMiddleShade(c.coords)))
 
@@ -110,8 +103,7 @@ class GameState {
         return Boolean(piece.piece) && isPromotionMove(piece, to)
     }
 
-    // Validates and plays a move for `color`. Returns { ok: true, move } or { ok: false, reason }.
-    // `move` holds everything a client needs to animate it and update the game.
+    // Validates and plays a move for `color`. Returns { ok: true, move } or { ok: false, reason }. `move` holds everything a client needs to animate it and update the game.
     play(color, from, to, promotion){
         from = +from
         to = +to
@@ -206,8 +198,7 @@ class GameState {
         return null
     }
 
-    // `color` ran out of time. The opponent wins - unless they could never checkmate anyway, in
-    // which case it's a draw (the standard rule, using Gliński's insufficient-material analysis).
+    // `color` ran out of time. The opponent wins - unless they could never checkmate anyway, in which case it's a draw (the standard rule, using Gliński's insufficient-material analysis).
     timeout(color){
         if(this.result) return null
         const opponent = other(color)

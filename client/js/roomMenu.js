@@ -28,8 +28,7 @@ const el = (tag, className = '', text = '') => {
 
 const safeIcon = icon => /^[a-z0-9- ]+$/i.test(icon || '') ? icon : 'fa-chess-pawn'
 
-// Bot cards are built with DOM APIs (not innerHTML) and show the description inline,
-// so they work on touch screens where hover tooltips don't.
+// Bot cards are built with DOM APIs (not innerHTML) and show the description inline, so they work on touch screens where hover tooltips don't.
 const renderBotCard = (bot, { selected = false, compact = false, beaten = false, onClick } = {}) => {
     const card = el('button', `bot-card${selected ? ' is-selected' : ''}${beaten ? ' is-beaten' : ''}`)
     card.type = 'button'
@@ -47,8 +46,7 @@ const renderBotCard = (bot, { selected = false, compact = false, beaten = false,
 
     const body = el('span', 'min-w-0 flex-1')
     const top = el('span', 'flex items-center justify-between gap-2')
-    // Compact grids are narrow: wrap the name rather than cut it off, or "Ada Kessler" and
-    // "Ada Kessler v2" look identical.
+    // Compact grids are narrow: wrap the name rather than cut it off, or "Ada Kessler" and "Ada Kessler v2" look identical.
     const botName = el('span', `${compact ? 'min-w-0 break-words leading-tight' : 'truncate'} font-semibold text-(--text-strong)`)
     card.title = bot.name
     botName.append(...[titleBadge(bot.title), document.createTextNode(bot.name)].filter(Boolean))
@@ -84,9 +82,7 @@ const START_COUNT = { p: 9, n: 2, b: 3, r: 2, q: 1 }
 const VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 }
 const CAPTURE_ORDER = ['q', 'r', 'b', 'n', 'p']
 
-// From the position alone: which enemy pieces each side has captured, and each side's material
-// total. Promotions can leave a side with "more" of a piece than it started with; that never
-// shows as a captured piece, but the material score still counts it correctly.
+// From the position alone: which enemy pieces each side has captured, and each side's material total. Promotions can leave a side with "more" of a piece than it started with; that never shows as a captured piece, but the material score still counts it correctly.
 const materialFromFen = fen => {
     const count = { white: { p: 0, n: 0, b: 0, r: 0, q: 0 }, black: { p: 0, n: 0, b: 0, r: 0, q: 0 } }
     for(const ch of fen || ''){

@@ -1,20 +1,15 @@
-// Texel tuning: fits an evolved bot's evaluation weights directly to game results, instead of by
-// playing games between variants. For each recorded position (scripts/collectPositions.js) the
-// evaluation is turned into a predicted score with a sigmoid, and the weights are nudged, one knob
-// at a time, to make those predictions match how the games actually ended. It handles dozens of
-// knobs far better than evolution, which only gets one noisy signal per game.
-//
-//   npm run tune -- [--from adaKessler] [--max 200000] [--passes 30] [--write]
-//
-// Without --write it only prints the tuned weights. With --write it saves them into the bot's file
-// (keeping its id and Elo record), ready to be measured.
-//
-// The improvement loop:
-//   1. npm run collect -- 2000                 positions from strong games (run in the background)
-//   2. npm run tune -- --write                 fit Ada's weights to them
-//   3. Lab: a short training run from Ada      evolution fine-tunes what tuning can't see
-//   4. npm run match -- adaKessler adaKesslerV1 200
-//   5. Better? Freeze a snapshot in the Lab, then repeat from 1 (new games, better positions).
+/* Texel tuning: fits an evolved bot's evaluation weights directly to game results, instead of by playing games between variants. For each recorded position (scripts/collectPositions.js) the evaluation is turned into a predicted score with a sigmoid, and the weights are nudged, one knob at a time, to make those predictions match how the games actually ended. It handles dozens of knobs far better than evolution, which only gets one noisy signal per game.
+
+     npm run tune -- [--from adaKessler] [--max 200000] [--passes 30] [--write]
+
+   Without --write it only prints the tuned weights. With --write it saves them into the bot's file (keeping its id and Elo record), ready to be measured.
+
+   The improvement loop:
+     1. npm run collect -- 2000                 positions from strong games (run in the background)
+     2. npm run tune -- --write                 fit Ada's weights to them
+     3. Lab: a short training run from Ada      evolution fine-tunes what tuning can't see
+     4. npm run match -- adaKessler adaKesslerV1 200
+     5. Better? Freeze a snapshot in the Lab, then repeat from 1 (new games, better positions). */
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
@@ -109,8 +104,7 @@ const main = async _ => {
     const startError = best
     console.log(`K = ${K.toFixed(3)}, starting error ${best.toFixed(6)}\n`)
 
-    // Local search: try each knob a step up, then down; keep whatever lowers the error. Steps
-    // halve for knobs that stopped improving; stop when every step is tiny or passes run out.
+    // Local search: try each knob a step up, then down; keep whatever lowers the error. Steps halve for knobs that stopped improving; stop when every step is tiny or passes run out.
     const steps = SPEC.map(s => s.spread / 2)
     for(let pass = 1; pass <= maxPasses; pass++){
         let improved = 0

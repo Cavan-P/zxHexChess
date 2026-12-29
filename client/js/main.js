@@ -22,8 +22,7 @@ Game.ctx = Game.canvas.getContext('2d')
 
 Game.pieceSprite = document.getElementById('pieces')
 
-// Sizes the canvas backing store to the element (sharp on high-DPI screens) and works out
-// the scale/offset that fits the logical board into it, centered.
+// Sizes the canvas backing store to the element (sharp on high-DPI screens) and works out the scale/offset that fits the logical board into it, centered.
 export const resizeCanvas = _ => {
     const dpr = window.devicePixelRatio || 1
     const width = Game.canvas.clientWidth * dpr
@@ -174,8 +173,7 @@ const drawCoordinates = ctx => {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
 
-    // Files are labelled at their rank-1 end: along the bottom for White, along the top for Black
-    // (the far ends of the files share cells with the rank labels, so they'd collide).
+    // Files are labelled at their rank-1 end: along the bottom for White, along the top for Black (the far ends of the files share cells with the rank labels, so they'd collide).
     for(const file of FILES){
         const cells = Game.cells.filter(c => cellFile(c) == file)
         const end = cells.reduce((a, b) => cellRank(b) < cellRank(a) ? b : a)
@@ -242,8 +240,7 @@ const formatClock = ms => {
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
-// Pieces glide more quickly as time gets short (and from the start in bullet), so the board
-// never makes you wait. Smaller = faster: 5 is the normal glide, 1 is instant.
+// Pieces glide more quickly as time gets short (and from the start in bullet), so the board never makes you wait. Smaller = faster: 5 is the normal glide, 1 is instant.
 const updateAnimationSpeed = _ => {
     const c = Game.clock
     if(!c || Game.state != 'playing'){ Game.slideDivisor = null; return }
@@ -258,8 +255,7 @@ const updateAnimationSpeed = _ => {
     Game.slideDivisor = divisor
 }
 
-// "Low on time" scales with the time control: a tenth of the starting time, kept between 10 and
-// 30 seconds (10s in 1+0, 18s in 3+0, 30s from 5 minutes up). "Critical" is the last stretch.
+// "Low on time" scales with the time control: a tenth of the starting time, kept between 10 and 30 seconds (10s in 1+0, 18s in 3+0, 30s from 5 minutes up). "Critical" is the last stretch.
 const lowThreshold = c => Math.max(10000, Math.min(30000, c.initialMs * 0.1))
 const criticalThreshold = c => Math.min(10000, lowThreshold(c) / 2)
 

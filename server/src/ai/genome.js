@@ -1,13 +1,10 @@
-// The "genome" of an evolved bot: the weights object evaluateWeighted reads, described once here so
-// evolution (evolve.js) and Texel tuning (scripts/texelTune.js) agree on every knob, its sensible
-// range, and how far one mutation may move it.
-//
-// `neutral` is the value that leaves the evaluation exactly as it was before the knob existed, so
-// an older genome (like Ada v1's) can be filled out with every new knob and still play the same:
-//   number  - that value
-//   'mid'   - copy the midgame value of the same key (endgame knobs start untapered)
-//
-// Weights objects are treated as immutable: engine.js caches a compiled form of each one.
+/* The "genome" of an evolved bot: the weights object evaluateWeighted reads, described once here so evolution (evolve.js) and Texel tuning (scripts/texelTune.js) agree on every knob, its sensible range, and how far one mutation may move it.
+
+   `neutral` is the value that leaves the evaluation exactly as it was before the knob existed, so an older genome (like Ada v1's) can be filled out with every new knob and still play the same:
+     number  - that value
+     'mid'   - copy the midgame value of the same key (endgame knobs start untapered)
+
+   Weights objects are treated as immutable: engine.js caches a compiled form of each one. */
 const { DEFAULT_WEIGHTS } = require('./engine')
 
 const PIECES = ['n', 'b', 'r', 'q']
@@ -31,8 +28,7 @@ const SPEC = [
     { key: 'mopUpWeight', min: 0, max: 3, spread: 0.3, neutral: 1 },
     { key: 'checkBonus', min: 0, max: 4, spread: 0.4, neutral: 2 },
 
-    // Per-piece centrality and mobility, on top of the shared weights above (can go slightly negative,
-    // so one piece type can end up caring less than the shared weight says).
+    // Per-piece centrality and mobility, on top of the shared weights above (can go slightly negative, so one piece type can end up caring less than the shared weight says).
     ...PIECES.map(p => ({ key: `centralityBonus.${p}`, min: -0.05, max: 0.15, spread: 0.02, neutral: 0 })),
     ...PIECES.map(p => ({ key: `mobilityBonus.${p}`, min: -0.02, max: 0.08, spread: 0.01, neutral: 0 })),
 
@@ -98,9 +94,7 @@ const unflatten = values => {
     return out
 }
 
-// A child genome: each knob has a `rate` chance of moving by up to ±spread (at least one always
-// moves), so dozens of knobs don't all drift at once and good values aren't lost to noise.
-// Linear genomes: each [mid, end] weight has a `rate` chance of moving by up to ±(0.02 + 15%).
+// A child genome: each knob has a `rate` chance of moving by up to ±spread (at least one always moves), so dozens of knobs don't all drift at once and good values aren't lost to noise. Linear genomes: each [mid, end] weight has a `rate` chance of moving by up to ±(0.02 + 15%).
 const mutateLinear = (genome, rate) => {
     const linear = {}
     const jiggle = v => v + (Math.random() * 2 - 1) * (0.02 + 0.15 * Math.abs(v))

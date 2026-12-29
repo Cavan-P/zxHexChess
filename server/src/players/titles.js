@@ -1,10 +1,4 @@
-// Titles - made up, but in the spirit of real chess titles. Players earn them from their best
-// rating once it's established (20+ games) and keep them, like the real thing. Bots carry the
-// title that matches their current rating.
-//
-// Like real chess there are women's titles too (HWGM and friends), set lower in the same way a
-// real WGM sits at FM level. Anyone using them shows whichever title is higher, and the women's
-// one on a tie (a woman rated at both HM and HWGM level goes by HWGM).
+
 const TITLES = [
     { code: 'HL', name: 'Hex Legend', min: 2200 },
     { code: 'HGM', name: 'Hex Grandmaster', min: 1800 },

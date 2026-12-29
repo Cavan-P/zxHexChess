@@ -1,9 +1,6 @@
 import { Game } from './game.js'
 
-// Premoves: while the opponent is thinking you can queue up moves. Each queued move is shown on
-// the board straight away (the piece sits on its premoved cell), and the next one is picked from
-// that imagined position. When your turn starts the first one plays if it's still legal (checked
-// against the server's legal-move list); if it isn't, the whole queue is dropped.
+// Premoves: queue your moves before it's your turn.  When it becomes your turn, the first move in the queue is played if it's still legal.  If it's not, the 
 
 // Gliński geometry in cube coordinates (taken from the server's move generator).
 const ROOK_DIRS = [[1, -1, 0], [1, 0, -1], [0, 1, -1], [-1, 1, 0], [-1, 0, 1], [0, -1, 1]]
@@ -33,8 +30,7 @@ const virtualBoard = _ => {
 
 export const virtualOccupant = cellNum => virtualBoard().get(cellNum) || null
 
-// Where a piece could possibly go by the time it's your turn. The board will change in between, so
-// sliders ignore blockers; only cells holding your own pieces are ruled out.
+// Where a piece could possibly go by the time it's your turn. The board will change in between, so sliders ignore blockers; only cells holding your own pieces are ruled out.
 export const premoveTargets = piece => {
     const from = piece.homeCell()
     const color = Game.playerColor

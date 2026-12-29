@@ -1,9 +1,6 @@
-// Writes test/fixtures/evalBaseline.json: evaluateWeighted's score for a fixed set of positions
-// under every built-in weight preset and Ada v1's weights. test/evalBaseline.test.js checks the
-// evaluator still reproduces these exactly, so new evaluation terms can never quietly change how
-// an existing bot plays. Only regenerate this on purpose (it defines "unchanged").
-//
-//   node scripts/evalBaseline.js
+/* Writes test/fixtures/evalBaseline.json: evaluateWeighted's score for a fixed set of positions under every built-in weight preset and Ada v1's weights. test/evalBaseline.test.js checks the evaluator still reproduces these exactly, so new evaluation terms can never quietly change how an existing bot plays. Only regenerate this on purpose (it defines "unchanged").
+
+     node scripts/evalBaseline.js */
 const fs = require('fs')
 const path = require('path')
 const { GameState } = require('../src/game/rules')

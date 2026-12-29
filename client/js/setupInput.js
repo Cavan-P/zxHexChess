@@ -3,8 +3,7 @@ import { clearSelection } from "./piece.js";
 import { goLive } from "./review.js";
 import { canPremove, setPremove, cancelPremove, virtualOccupant } from "./premove.js";
 
-// Converts a pointer position on the page into the board's logical coordinate space,
-// undoing the canvas scale/offset and the 180° flip used when playing Black.
+// Converts a pointer position on the page into the board's logical coordinate space, undoing the canvas scale/offset and the 180° flip used when playing Black.
 const toBoardCoords = e => {
     const rect = Game.canvas.getBoundingClientRect()
     const { scale, ox, oy, dpr } = Game.view
@@ -47,8 +46,7 @@ export const setupInput = _ => {
             ? Boolean(virtualOccupant(cell.num)?.isMyPiece(Game.playerColor))
             : cell.occupied && cell.occupiedByMyColor(Game.playerColor))
 
-        // Tap-to-move: with a piece selected, tapping a highlighted cell plays the move (or, during
-        // the opponent's turn, queues it as a premove).
+        // Tap-to-move: with a piece selected, tapping a highlighted cell plays the move (or, during the opponent's turn, queues it as a premove).
         const selected = Game.selectedPiece
         if(selected && (myTurn || premoving)){
             if(cell?.isLegalTarget){

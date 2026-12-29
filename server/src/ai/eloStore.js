@@ -1,8 +1,7 @@
 const fs = require('fs')
 const path = require('path')
 
-// Bot ratings, as last fitted from the game log by botRatings.js. This file is only the output: the
-// source of truth is data/botGames.jsonl, and ratings are never updated game by game any more.
+// Bot ratings, as last fitted from the game log by botRatings.js. This file is only the output: the source of truth is data/botGames.jsonl, and ratings are never updated game by game any more.
 const RATINGS_PATH = path.join(__dirname, '../../data/eloRatings.json')
 
 const load = _ => {

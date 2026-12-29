@@ -14,8 +14,7 @@ const RESULT_LINGER_MS = 10 * 60000      // keep a game that ended with nobody c
 const MAX_CHAT_LENGTH = 300
 const MIN_RATED_PLIES = 2      // both sides must move at least once for a game to be rated
 
-// Time controls players can pick: "minutes per side + seconds added per move".
-// Keep in step with the list in client/js/roomMenu.js.
+// Time controls players can pick: "minutes per side + seconds added per move". Keep in step with the list in client/js/roomMenu.js.
 const TIME_CONTROLS = Object.fromEntries([
     '1+0', '2+1',                        // bullet
     '3+0', '3+2', '5+0', '5+3',          // blitz
@@ -27,11 +26,7 @@ const TIME_CONTROLS = Object.fromEntries([
 }))
 
 class Room {
-    // bots: { white?: botId, black?: botId }   botMeta: { white?: {id,name,elo}, black?: {id,name,elo} }
-    // profiles: the PlayerStore used to look up and rate signed-in players (optional)
-    // timeControl: a key of TIME_CONTROLS, or null for an untimed game
-    // spawn: creates a new room with the given options (used for rematches)
-    // isPublic: listed under "Open games" for anyone to join; onChange: called when seats change
+    // bots: { white?: botId, black?: botId }   botMeta: { white?: {id,name,elo}, black?: {id,name,elo} } profiles: the PlayerStore used to look up and rate signed-in players (optional) timeControl: a key of TIME_CONTROLS, or null for an untimed game spawn: creates a new room with the given options (used for rematches) isPublic: listed under "Open games" for anyone to join; onChange: called when seats change
     constructor(id, { bots = {}, botMeta = {}, profiles = null, timeControl = null, isPublic = false, onEmpty, onChange = null, spawn = null } = {}){
         this.id = id
         this.players = []
@@ -43,8 +38,7 @@ class Room {
         this.onEmpty = onEmpty
         this.profiles = profiles
 
-        // Clocks live on the server. The side to move's clock runs from `runningSince`; nobody's
-        // clock runs before White's first move.
+        // Clocks live on the server. The side to move's clock runs from `runningSince`; nobody's clock runs before White's first move.
         const tc = TIME_CONTROLS[timeControl]
         this.clock = tc ? {
             name: timeControl,
@@ -55,8 +49,7 @@ class Room {
             timer: null
         } : null
 
-        // Which profile sits in each human seat. If a different profile takes over a seat mid-game
-        // (e.g. a stranger fills a disconnected player's spot), the game becomes unrated.
+        // Which profile sits in each human seat. If a different profile takes over a seat mid-game (e.g. a stranger fills a disconnected player's spot), the game becomes unrated.
         this.seatProfiles = { white: null, black: null }
         this.unrated = false
 
@@ -124,8 +117,7 @@ class Room {
         return this.players.some(p => p.color == color)
     }
 
-    // seatToken: takes that seat back, even from a connection that hasn't noticed it's dead yet.
-    // spectate: only watch, even if a seat is free.
+    // seatToken: takes that seat back, even from a connection that hasn't noticed it's dead yet. spectate: only watch, even if a seat is free.
     addClient(socket, { seatToken = null, spectate = false } = {}){
         if(this.destroyed) return false
 
@@ -212,8 +204,7 @@ class Room {
         return { white: colorInfo('white'), black: colorInfo('black') }
     }
 
-    // Which seats are filled (bots always are), so clients can show "waiting for opponent",
-    // plus fresh names and ratings for everyone.
+    // Which seats are filled (bots always are), so clients can show "waiting for opponent", plus fresh names and ratings for everyone.
     broadcastPresence(){
         this.onChange?.()
         const seated = color => Boolean(this.bots[color]) || this.players.some(p => p.color == color)
@@ -221,8 +212,7 @@ class Room {
         this.broadcast({ type: 'presence', white: seated('white'), black: seated('black') })
     }
 
-    // Applies Elo changes for a finished game. Returns { white, black } rating changes (null for
-    // bots and unrated sides), or null if the game wasn't rated at all.
+    // Applies Elo changes for a finished game. Returns { white, black } rating changes (null for bots and unrated sides), or null if the game wasn't rated at all.
     rateGame(result){
         if(this.rated || !this.profiles || this.unrated || this.isBotVsBot) return null
         if(this.game.history.length < MIN_RATED_PLIES) return null
@@ -518,8 +508,7 @@ class Room {
         this.botThinking = true
         const ply = this.game.history.length
 
-        // On a clock, a bot budgets its time like a person: roughly a 30th of what's left plus most
-        // of the increment, so a slow Master speeds up instead of losing on time.
+        // On a clock, a bot budgets its time like a person: roughly a 30th of what's left plus most of the increment, so a slow Master speeds up instead of losing on time.
         const budget = this.botTimeBudget(color)
         const hurried = budget != null && budget < 2000
 
@@ -600,8 +589,7 @@ class Room {
         this.send(socket, { type: 'roomJoined', code: room.id, rematch: true })
     }
 
-    // Same opponent(s), colours swapped, same clock. Against a bot (or watching two bots) it starts
-    // straight away; between two people both have to ask.
+    // Same opponent(s), colours swapped, same clock. Against a bot (or watching two bots) it starts straight away; between two people both have to ask.
     handleRematch(socket){
         if(!this.game.result || !this.spawn || this.destroyed) return
         const swap = c => c == 'white' ? 'black' : 'white'

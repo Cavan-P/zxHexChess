@@ -1,7 +1,6 @@
-// Game sounds, synthesized with the Web Audio API: no audio files to download or license.
-//
-// Browsers only allow audio after the user has interacted with the page, so the audio context is
-// created (or resumed) on the first pointer or key press.
+/*
+   Browsers only allow audio after the user has interacted with the page, so the audio context is created (or resumed) on the first pointer or key press
+*/
 
 const STORAGE_KEY = 'qrs.sound'
 const DEFAULTS = { enabled: true, volume: 0.7 }
@@ -38,8 +37,7 @@ const ensureContext = _ => {
     const data = noiseBuffer.getChannelData(0)
     for(let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
 
-    // A small, dull room: a quarter second of decaying noise as a reverb. Mixed in quietly, it's
-    // what makes a knock sound like it happened on a table instead of inside a tin can.
+    // A small, dull room: a quarter second of decaying noise as a reverb. Mixed in quietly, it's what makes a knock sound like it happened on a table instead of inside a tin can.
     const length = Math.floor(ctx.sampleRate * 0.25)
     const ir = ctx.createBuffer(2, length, ctx.sampleRate)
     for(let ch = 0; ch < 2; ch++){
@@ -102,9 +100,7 @@ const thump = (at, { from = 140, to = 70, duration = 0.09, gain = 0.5 } = {}) =>
     osc.stop(at + duration + 0.02)
 }
 
-// A wooden piece set down on a wooden board: a sharp contact click and the short ringing "tock"
-// of the wood itself (a few narrow resonances), with only a touch of low body under it.
-// `pitch` raises or lowers the wood, `force` is how hard it lands, `bright` adds snap.
+// A wooden piece set down on a wooden board: a sharp contact click and the short ringing "tock" of the wood itself (a few narrow resonances), with only a touch of low body under it. `pitch` raises or lowers the wood, `force` is how hard it lands, `bright` adds snap.
 const clack = (at, { pitch = 1, force = 1, bright = 1 } = {}) => {
     burst(at, { type: 'highpass', freq: 3500, q: 0.7, duration: 0.007, gain: 0.3 * force * bright })
     burst(at, { freq: vary(1150 * pitch, 0.05), q: 9, duration: 0.07, gain: 1.6 * force })

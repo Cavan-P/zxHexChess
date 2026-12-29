@@ -1,6 +1,4 @@
-// Plays complete games off the main thread, reporting every move as it happens so the Lab view can
-// show them live: training games between two evaluation "genomes", or tournament games between two
-// real bots (whiteBot/blackBot ids).
+// Plays complete games off the main thread, reporting every move as it happens so the Lab view can show them live: training games between two evaluation "genomes", or tournament games between two real bots (whiteBot/blackBot ids).
 const { parentPort } = require('worker_threads')
 const { GameState } = require('../game/rules')
 const { searchBot, evaluateWeighted } = require('./engine')
@@ -19,9 +17,7 @@ parentPort.on('message', ({ jobId, white, black, whiteBot, blackBot, depth, time
             ...state, maxDepth: depth, timeLimitMs: timeMs, quiescence, checkBonus: genome.checkBonus,
             evaluate: (board, color, ep, toMove) => evaluateWeighted(board, color, ep, genome, toMove)
         })
-        // botTimeMs: play an evolved bot with its own weights and depth but a different time per move
-        // (faster A/B matches).
-        // features: search experiments for this side (see engine.js SEARCH_FEATURES), from match.js --features.
+        // botTimeMs: play an evolved bot with its own weights and depth but a different time per move (faster A/B matches). features: search experiments for this side (see engine.js SEARCH_FEATURES), from match.js --features.
         const bot = (id, features) => {
             const evolved = botTimeMs && readEvolvedBot(id)
             if(evolved) return state => searchBot({

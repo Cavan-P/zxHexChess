@@ -1,6 +1,6 @@
-// Tidies up player profiles. Run it where the live players.json is, with the server stopped:
-//   npm run players -- list | show <name> | undo-loss <name> [game] | rename <name> <new name> | delete <name>
-// PLAYERS_FILE and PORT are honoured, as in the server.
+/* Tidies up player profiles. Run it where the live players.json is, with the server stopped:
+     npm run players -- list | show <name> | undo-loss <name> [game] | rename <name> <new name> | delete <name>
+   PLAYERS_FILE and PORT are honoured, as in the server. */
 
 const fs = require('fs')
 const net = require('net')

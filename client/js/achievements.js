@@ -15,8 +15,7 @@ const icon = name => el('i', `fa-solid ${name}`)
 
 // ------ Profile grid ------
 
-// Fills the achievements section of the profile modal: earned ones in colour, the rest greyed out.
-// Tapping a badge shows its name and what it's for underneath (hover shows it too).
+// Fills the achievements section of the profile modal: earned ones in colour, the rest greyed out. Tapping a badge shows its name and what it's for underneath (hover shows it too).
 export const renderAchievements = profile => {
     const container = $('profile-achievements')
     const caption = $('profile-achievement-caption')

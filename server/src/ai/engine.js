@@ -11,11 +11,7 @@ const pieceValues = {
     k: 0
 }
 
-// The engine's BEHAVIOUR version. Bump it whenever a change makes any bot play differently (new
-// search feature, evaluation change, bug fix); leave it alone for pure speed-ups that give identical
-// results. Bot version tags (botVersion.js) use this number instead of this file's contents, so
-// speed work doesn't throw away every logged game. test/searchBaseline.test.js enforces it: a
-// re-recorded baseline must come with a new ENGINE_VERSION.
+// The engine's BEHAVIOUR version. Bump it whenever a change makes any bot play differently (new search feature, evaluation change, bug fix); leave it alone for pure speed-ups that give identical results. Bot version tags (botVersion.js) use this number instead of this file's contents, so speed work doesn't throw away every logged game. test/searchBaseline.test.js enforces it: a re-recorded baseline must come with a new ENGINE_VERSION.
 const ENGINE_VERSION = 3   // 2: strong bots search with DEFAULT_STRONG_FEATURES; 3: pawns promote inside the search
 
 const MATE = 10000000
@@ -30,10 +26,8 @@ const LOWER = { p: 'p', n: 'n', b: 'b', r: 'r', q: 'q', k: 'k', P: 'p', N: 'n', 
 // Scratch space for collectCovers (a queen covers at most ~30 cells). Evaluation is never re-entered.
 const coverBuf = new Int16Array(128)
 
-// ---- Typed snapshot of the board, taken once at the start of each evaluation ----
-// The evaluation walks the board several times (attack maps, material, pawn structure...). Reading
-// piece types and colours from two small typed arrays is much cheaper than going through the cell
-// objects and comparing strings every time.
+/* ---- Typed snapshot of the board, taken once at the start of each evaluation ----
+   The evaluation walks the board several times (attack maps, material, pawn structure...). Reading piece types and colours from two small typed arrays is much cheaper than going through the cell objects and comparing strings every time. */
 const TYPE_CODE = { p: 1, n: 2, b: 3, r: 4, q: 5, k: 6, P: 1, N: 2, B: 3, R: 4, Q: 5, K: 6 }
 const LETTER = ['', 'p', 'n', 'b', 'r', 'q', 'k']
 const PHASE_BY_TYPE = [0, 0, 3, 3, 5, 9, 0]       // same as PHASE_VALUES below, by type code
@@ -57,8 +51,7 @@ const snapshotBoard = board => {
     snapPhaseOfficers = officers
 }
 
-// Every cell piece `i` covers (attacks or guards, treating all other pieces as capturable), written
-// into `out`; returns how many. Same cells as fastMoves.forEachCover, read from the snapshot.
+// Every cell piece `i` covers (attacks or guards, treating all other pieces as capturable), written into `out`; returns how many. Same cells as fastMoves.forEachCover, read from the snapshot.
 const collectCovers = (i, lower, color, enPassant, out) => {
     let n = 0
     switch(lower){
@@ -90,13 +83,7 @@ const collectCovers = (i, lower, color, enPassant, out) => {
     return n
 }
 
-// One pass over the board: for each side, which cells it covers (attacks or defends) and the
-// value of its cheapest piece covering each cell, plus how many moves it has. Moves are generated
-// on a copy where every piece is "neutral", so a piece guarding a friend counts as covering it.
-// Pseudo-legal moves ignore pins, which is fine for evaluation and far cheaper than the fully
-// legal generator (that one replays every move to test for check).
-// cheapest[colour][cell] is the value of that side's cheapest piece covering the cell (Infinity if
-// none). Reused buffers: evaluation is never re-entered, so there's no need to allocate per call.
+// One pass over the board: for each side, which cells it covers (attacks or defends) and the value of its cheapest piece covering each cell, plus how many moves it has. Moves are generated on a copy where every piece is "neutral", so a piece guarding a friend counts as covering it. Pseudo-legal moves ignore pins, which is fine for evaluation and far cheaper than the fully legal generator (that one replays every move to test for check). cheapest[colour][cell] is the value of that side's cheapest piece covering the cell (Infinity if none). Reused buffers: evaluation is never re-entered, so there's no need to allocate per call.
 const NONE = Infinity
 const cheapestBuffers = { white: new Float64Array(91), black: new Float64Array(91) }
 
@@ -129,8 +116,7 @@ const coverageMap = (board, enPassant, values) => {
     return { cheapest, mobility }
 }
 
-// What `color` stands to lose on `cell` if the opponent captures there: the whole piece if it's
-// undefended, the difference if the attacker is cheaper, nothing otherwise.
+// What `color` stands to lose on `cell` if the opponent captures there: the whole piece if it's undefended, the difference if the attacker is cheaper, nothing otherwise.
 const exposure = (cell, color, value, cheapest) => {
     const enemy = other(color)
     if(cheapest[enemy][cell] == NONE) return 0
@@ -144,14 +130,11 @@ const CORNERS = [[5, -5, 0], [5, 0, -5], [0, 5, -5], [-5, 5, 0], [-5, 0, 5], [0,
 const hexDistanceFromCenter = coords => Math.max(Math.abs(coords[0]), Math.abs(coords[1]), Math.abs(coords[2]))
 const hexDistance = (a, b) => hexDistanceFromCenter([a[0] - b[0], a[1] - b[1], a[2] - b[2]])
 
-// How far up the board a pawn has come, 1 (home edge) to 11 (promotion edge), from its own side.
-// Black's view is the board turned 180 degrees, i.e. every coordinate negated.
+// How far up the board a pawn has come, 1 (home edge) to 11 (promotion edge), from its own side. Black's view is the board turned 180 degrees, i.e. every coordinate negated.
 const pawnRank = ([q, r], color) => color == 'white' ? 6 - r - Math.max(0, q) : 6 + r - Math.max(0, -q)
 
-// ---- Tables for the extended evaluation terms (only used by genomes that switch them on) ----
-// Hex facts: a pawn's file is its q coordinate (it moves along [0,∓1,±1]); bishops never change
-// the (q - r) mod 3 "tone" of their cell; a colour-c pawn on any cell in pawnCaptures[other(c)][i]
-// protects cell i (the two sides' capture directions are exact opposites).
+/* ---- Tables for the extended evaluation terms (only used by genomes that switch them on) ----
+   Hex facts: a pawn's file is its q coordinate (it moves along [0,∓1,±1]); bishops never change the (q - r) mod 3 "tone" of their cell; a colour-c pawn on any cell in pawnCaptures[other(c)][i] protects cell i (the two sides' capture directions are exact opposites). */
 const NUM = 91
 const cellCoords = parseFen('9'.repeat(10) + '1').map(c => c.coords)
 const cellTone = cellCoords.map(([q, r]) => (((q - r) % 3) + 3) % 3)
@@ -163,8 +146,7 @@ for(const c of ['white', 'black']){
         for(let j = pawnForward[c][i]; j >= 0; j = pawnForward[c][j]) out.push(j)
         return out
     })
-    // Cells an enemy pawn could stand on now and still, by moving down the board, block this pawn
-    // or capture it on its way to promotion. None of them occupied = a passed pawn.
+    // Cells an enemy pawn could stand on now and still, by moving down the board, block this pawn or capture it on its way to promotion. None of them occupied = a passed pawn.
     passedStoppers[c] = [...Array(NUM).keys()].map(i => {
         const set = new Set(forwardRay[c][i])
         for(const f of [i, ...forwardRay[c][i]]) for(const e of pawnCaptures[c][f]){ set.add(e); forwardRay[c][e].forEach(x => set.add(x)) }
@@ -191,8 +173,7 @@ const KING_DANGER_CAP = 20
 const PHASE_VALUES = { n: 3, b: 3, r: 5, q: 9 }
 const START_OFFICERS = 2 * (9 + 2 * 5 + 3 * 3 + 2 * 3)
 
-// 1 = all officers on the board (middlegame), 0 = none left (pure endgame). The evaluation reads it
-// from the snapshot (snapPhaseOfficers) instead; this stays for anything else that needs it.
+// 1 = all officers on the board (middlegame), 0 = none left (pure endgame). The evaluation reads it from the snapshot (snapPhaseOfficers) instead; this stays for anything else that needs it.
 const gamePhase = board => {
     let officers = 0
     for(let i = 0; i < board.length; i++){
@@ -202,8 +183,7 @@ const gamePhase = board => {
     return Math.min(1, officers / START_OFFICERS)
 }
 
-// coverageMap plus what the extended terms need: mobility per piece type and how hard each king's
-// zone (its cell and every cell it could step to) is attacked, in ATTACK_UNITS.
+// coverageMap plus what the extended terms need: mobility per piece type and how hard each king's zone (its cell and every cell it could step to) is attacked, in ATTACK_UNITS.
 const extendedCoverage = { mobByType: { white: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 }, black: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 } }, zoneUnits: { white: 0, black: 0 } }
 const zoneMarks = new Uint8Array(NUM)       // bit 1: in white king's zone, bit 2: black's
 const coverageMapExtended = (board, enPassant, values) => {
@@ -285,9 +265,7 @@ const generateAllMoves = (board, turn, enPassant) => {
     return moves
 }
 
-// A weighted evaluation: material + hanging-piece penalty, centrality, mobility, and king safety,
-// each independently tunable. This is the single evaluator all tiers (and evolved genomes) run through -
-// a tier's "personality" is just a different weights object, not different code.
+// A weighted evaluation: material + hanging-piece penalty, centrality, mobility, and king safety, each independently tunable. This is the single evaluator all tiers (and evolved genomes) run through - a tier's "personality" is just a different weights object, not different code.
 const DEFAULT_WEIGHTS = {
     pieceValues: { p: 1, n: 3, b: 3, r: 5, q: 9 },
     hangingPenaltyMult: HANG_PENALTY_MULT,
@@ -296,9 +274,7 @@ const DEFAULT_WEIGHTS = {
     kingSafetyWeight: 0.1
 }
 
-// `toMove` (optional) is whose turn it is in this position. The side to move can grab the
-// opponent's most exposed piece, while its own exposed pieces aren't lost yet - it can still move
-// them. Without it, the evaluator assumes the opponent moves next (the old behaviour).
+// `toMove` (optional) is whose turn it is in this position. The side to move can grab the opponent's most exposed piece, while its own exposed pieces aren't lost yet - it can still move them. Without it, the evaluator assumes the opponent moves next (the old behaviour).
 const evaluateWeighted = (board, maximizingColor, enPassant, weights, toMove = other(maximizingColor)) => {
     // Genomes made by the gradient tuner carry a whole different, linear evaluation (linearEval.js).
     if(weights.linear){
@@ -307,8 +283,7 @@ const evaluateWeighted = (board, maximizingColor, enPassant, weights, toMove = o
     }
     let score = 0
 
-    // Genomes with the newer knobs get the extended evaluation; every other weights object (all the
-    // hand-written tiers, Ada v1) runs exactly the original code below - see test/evalBaseline.test.js.
+    // Genomes with the newer knobs get the extended evaluation; every other weights object (all the hand-written tiers, Ada v1) runs exactly the original code below - see test/evalBaseline.test.js.
     const cw = compileWeights(weights)
     const ext = cw.extended
     snapshotBoard(board)
@@ -341,8 +316,7 @@ const evaluateWeighted = (board, maximizingColor, enPassant, weights, toMove = o
         score += (mobility[maximizingColor] - mobility[enemyColor]) * weights.mobilityWeight
     }
 
-    // Per-colour totals as plain variables (this loop runs for every piece of every position the
-    // search scores). Each total is still summed in board order, so results are bit-for-bit the same.
+    // Per-colour totals as plain variables (this loop runs for every piece of every position the search scores). Each total is still summed in board order, so results are bit-for-bit the same.
     let matW = 0, matB = 0          // material: everything but kings
     let offW = 0, offB = 0          // officers: everything but kings and pawns
     let expW = 0, expB = 0          // worst exposure (what each side stands to lose on one cell)
@@ -366,8 +340,7 @@ const evaluateWeighted = (board, maximizingColor, enPassant, weights, toMove = o
         if(lower == 'k'){ const c = white ? 'white' : 'black'; kings[c] = board[i].coords; kingCells[c] = i }
         else if(lower != 'p'){ if(white) offW += v; else offB += v }
 
-        // Pawns are worth a little more the closer they get to promoting, so bots have a reason
-        // to push them (and a plan in endgames) instead of shuffling pieces around.
+        // Pawns are worth a little more the closer they get to promoting, so bots have a reason to push them (and a plan in endgames) instead of shuffling pieces around.
         if(lower == 'p'){
             const rank = white ? rankW[i] : rankB[i]
             score += sign * ((rank - 1) * pawnAdvance + (rank >= 9 ? 0.25 : 0))
@@ -398,9 +371,7 @@ const evaluateWeighted = (board, maximizingColor, enPassant, weights, toMove = o
     const threatened = worstExposure[victim] * (weights.hangingPenaltyMult / HANG_PENALTY_MULT) * 0.8
     score += victim == maximizingColor ? -threatened : threatened
 
-    // "Mop-up": when one side is clearly ahead and the other has little left, the winner wants the
-    // losing king on the edge of the board and its own king close by - that's how mates happen.
-    // Without this a winning bot sees no way to make progress and drifts (or repeats into a draw).
+    // "Mop-up": when one side is clearly ahead and the other has little left, the winner wants the losing king on the edge of the board and its own king close by - that's how mates happen. Without this a winning bot sees no way to make progress and drifts (or repeats into a draw).
     const lead = material[maximizingColor] - material[enemyColor]
     if(Math.abs(lead) >= 4 && kings.white && kings.black){
         const winner = lead > 0 ? maximizingColor : enemyColor
@@ -441,8 +412,7 @@ const evaluateWeighted = (board, maximizingColor, enPassant, weights, toMove = o
     return score
 }
 
-// The newer evaluation terms, from `maximizingColor`'s point of view. Each is skipped when its
-// weight is 0. See genome.js for what each knob means and its range.
+// The newer evaluation terms, from `maximizingColor`'s point of view. Each is skipped when its weight is 0. See genome.js for what each knob means and its range.
 const pawnFiles = { white: new Int8Array(11), black: new Int8Array(11) }
 const pawnAt = { white: new Uint8Array(NUM), black: new Uint8Array(NUM) }   // 1 where that side has a pawn
 const anyAt = (cells, at) => { for(let k = 0; k < cells.length; k++) if(at[cells[k]]) return true; return false }
@@ -459,8 +429,7 @@ const extendedTerms = (board, me, toMove, cw, { phase, pv, passedW, cheapest, mo
         }
     }
 
-    // King danger: attacks on the cells around each king, squared (one attacker is nothing, four
-    // usually means mate). Fades out as material comes off.
+    // King danger: attacks on the cells around each king, squared (one attacker is nothing, four usually means mate). Fades out as material comes off.
     if(cw.kingDangerWeight){
         const d = c => Math.min(KING_DANGER_CAP, zoneUnits[c]) ** 2
         score += (d(enemy) - d(me)) * cw.kingDangerWeight * phase
@@ -575,15 +544,9 @@ const evaluatePositional = (board, maximizingColor, enPassant, toMove) => evalua
 // Positional eval + keeping friendly pieces near your own king
 const evaluateMaster = (board, maximizingColor, enPassant, toMove) => evaluateWeighted(board, maximizingColor, enPassant, MASTER_WEIGHTS, toMove)
 
-// Is `color`'s king attacked? Instead of generating moves for every enemy piece, stand on the
-// king's cell and move outward as each piece type: if a rook-move from the king lands on an enemy
-// rook or queen, that piece attacks the king, and likewise for bishops, knights, kings and pawns.
-// (Every Gliński piece attacks symmetrically, so this is exact.) About 5 move generations instead of ~16.
+// Is `color`'s king attacked? Instead of generating moves for every enemy piece, stand on the king's cell and move outward as each piece type: if a rook-move from the king lands on an enemy rook or queen, that piece attacks the king, and likewise for bishops, knights, kings and pawns. (Every Gliński piece attacks symmetrically, so this is exact.) About 5 move generations instead of ~16.
 
-// Where `color`'s king is (-1 if it has none). Boards made by playOnCopy carry their king cells
-// (_wk / _bk) so the search never has to scan for them; any other board is scanned. Only search
-// boards carry them because those are never modified after they're made - a board some other code
-// edits in place would otherwise keep a stale answer.
+// Where `color`'s king is (-1 if it has none). Boards made by playOnCopy carry their king cells (_wk / _bk) so the search never has to scan for them; any other board is scanned. Only search boards carry them because those are never modified after they're made - a board some other code edits in place would otherwise keep a stale answer.
 const findKing = (board, color) => {
     for(let i = 0; i < board.length; i++){
         const c = board[i]
@@ -652,11 +615,7 @@ const cellAttackedBy = (board, cell, byColor) => {
         jumpHits(pawnCaptures[other(byColor)][cell], 'p')
 }
 
-// Plays a move on a copy of the board, sharing every untouched cell with the original (search
-// never mutates cells, so copying all 91 of them for every move was pure overhead).
-// Promotion cells per side, as lookup tables. A pawn reaching one becomes a queen - in the search
-// too: before ENGINE_VERSION 3 it stayed a pawn there, so promoting looked worth nothing and bots
-// left pawns sitting one step from the edge for dozens of moves.
+// Plays a move on a copy of the board, sharing every untouched cell with the original (search never mutates cells, so copying all 91 of them for every move was pure overhead). Promotion cells per side, as lookup tables. A pawn reaching one becomes a queen - in the search too: before ENGINE_VERSION 3 it stayed a pawn there, so promoting looked worth nothing and bots left pawns sitting one step from the edge for dozens of moves.
 const PROMO_W = new Uint8Array(91), PROMO_B = new Uint8Array(91)
 for(const c of promotionCells.white) PROMO_W[c] = 1
 for(const c of promotionCells.black) PROMO_B[c] = 1
@@ -699,9 +658,7 @@ const orderScore = (board, move) => {
     return promo + 100 * (pieceValues[LOWER[victim]] || 0) - (pieceValues[LOWER[board[move.from].piece]] || 0) + 1000
 }
 
-// Sorts `moves` best-first by `scores` (same length), in place. Insertion sort: the lists are short
-// (a few dozen moves), it allocates nothing, and it's stable - ties keep their original order, exactly
-// like the Array.prototype.sort it replaces, so the search visits moves in the same order as before.
+// Sorts `moves` best-first by `scores` (same length), in place. Insertion sort: the lists are short (a few dozen moves), it allocates nothing, and it's stable - ties keep their original order, exactly like the Array.prototype.sort it replaces, so the search visits moves in the same order as before.
 const sortByScore = (moves, scores) => {
     for(let i = 1; i < moves.length; i++){
         const m = moves[i], s = scores[i]
@@ -713,13 +670,8 @@ const sortByScore = (moves, scores) => {
 
 const TT_EXACT = 0, TT_LOWER = 1, TT_UPPER = 2
 
-// ---- Zobrist hashing and the evaluation cache ----
-// A position's hash is the XOR of one random number per (piece, cell). Two independent 32-bit
-// hashes make a 64-bit key, so two different positions sharing a key is vanishingly unlikely.
-// The random numbers come from a fixed seed, so hashes are the same on every run. The generator must
-// be non-linear (mulberry32 multiplies): with a linear one like xorshift, every B number is a fixed
-// bit-mix of its A number, so hash B is just hash A scrambled and the "64-bit" key is really 32 bits -
-// enough positions per search for real collisions (found by test/searchBaseline.test.js).
+/* ---- Zobrist hashing and the evaluation cache ----
+   A position's hash is the XOR of one random number per (piece, cell). Two independent 32-bit hashes make a 64-bit key, so two different positions sharing a key is vanishingly unlikely. The random numbers come from a fixed seed, so hashes are the same on every run. The generator must be non-linear (mulberry32 multiplies): with a linear one like xorshift, every B number is a fixed bit-mix of its A number, so hash B is just hash A scrambled and the "64-bit" key is really 32 bits - enough positions per search for real collisions (found by test/searchBaseline.test.js). */
 const PIECE_INDEX = { P: 0, N: 1, B: 2, R: 3, Q: 4, K: 5, p: 6, n: 7, b: 8, r: 9, q: 10, k: 11 }
 const ZOBRIST_A = new Int32Array(12 * 91), ZOBRIST_B = new Int32Array(12 * 91)
 {
@@ -745,37 +697,25 @@ const hashBoard = (board, turn) => {
     hashA = a; hashB = b
 }
 
-// Evaluation cache: the search reaches the same position many times (different move orders, and
-// quiescence replaying the same captures), and scoring a position is most of the engine's work.
-// One shared table; each search gets a new generation number, so entries from an earlier search
-// (a different bot, weights or side) never count and nothing needs clearing.
+// Evaluation cache: the search reaches the same position many times (different move orders, and quiescence replaying the same captures), and scoring a position is most of the engine's work. One shared table; each search gets a new generation number, so entries from an earlier search (a different bot, weights or side) never count and nothing needs clearing.
 const EVAL_CACHE_SIZE = 1 << 17
 const evalCacheA = new Int32Array(EVAL_CACHE_SIZE), evalCacheB = new Int32Array(EVAL_CACHE_SIZE)
 const evalCacheGen = new Int32Array(EVAL_CACHE_SIZE), evalCacheScore = new Float64Array(EVAL_CACHE_SIZE)
 let evalGeneration = 0
 
-// Counters for benchmarks and tests: how many evaluations the search asked for, and how many the
-// cache answered.
+// Counters for benchmarks and tests: how many evaluations the search asked for, and how many the cache answered.
 const searchStats = { evalRequests: 0, evalCacheHits: 0 }
 
-// Repeating an earlier position counts as a draw, scored just below level so a bot that's ahead
-// avoids it (no more shuffling the same piece back and forth) and a bot that's behind welcomes it.
+// Repeating an earlier position counts as a draw, scored just below level so a bot that's ahead avoids it (no more shuffling the same piece back and forth) and a bot that's behind welcomes it.
 const REPETITION_SCORE = -0.1
 
-// Moving a piece back onto a cell it stood on in its last few moves (A->B->A, or A->B->C->A) is
-// rarely the best idea; this nudge stops bots from shuffling pieces around when nothing stands out.
+// Moving a piece back onto a cell it stood on in its last few moves (A->B->A, or A->B->C->A) is rarely the best idea; this nudge stops bots from shuffling pieces around when nothing stands out.
 const SHUFFLE_PENALTY = 0.75
 
-// `seen` (optional) is a Set of "fen|turn" keys for positions that already happened in the game.
-// `recentOwnMoves` (optional) is the side to move's last few moves, oldest first, as [{ from, to }].
-// `quiescence` (optional) keeps searching captures past the depth limit (see `quiesce`).
+// `seen` (optional) is a Set of "fen|turn" keys for positions that already happened in the game. `recentOwnMoves` (optional) is the side to move's last few moves, oldest first, as [{ from, to }]. `quiescence` (optional) keeps searching captures past the depth limit (see `quiesce`).
 const QUIESCENCE_DEPTH = 6
 
-// Blind spots: a human-style way to be weaker. Each move has a chance of simply not being
-// noticed - by the bot for its own moves (so it misses a mate in 1 or a free piece) and for yours
-// (so it walks into a capture it never saw coming). Which moves are invisible is decided once per
-// turn, so the bot is consistently blind to them while it thinks. Captures stand out more than
-// quiet moves, long moves are easier to miss, and when in check every option gets a proper look.
+// Blind spots: a human-style way to be weaker. Each move has a chance of simply not being noticed - by the bot for its own moves (so it misses a mate in 1 or a free piece) and for yours (so it walks into a capture it never saw coming). Which moves are invisible is decided once per turn, so the bot is consistently blind to them while it thinks. Captures stand out more than quiet moves, long moves are easier to miss, and when in check every option gets a proper look.
 const blindSpotCheck = (oversight, seed) => (board, move, inCheck) => {
     let p = oversight
     if(board[move.to].piece) p *= 0.6
@@ -790,9 +730,7 @@ const blindSpotCheck = (oversight, seed) => (board, move, inCheck) => {
     return h / 4294967296 < Math.min(p, 0.9)
 }
 
-// Opening variety: early in the game, any move within this many pawns of the best one can be
-// played (closer ones more often), so engine-vs-engine games don't follow the same 20 moves every
-// time. It fades out over the first OPENING_PLIES half-moves and never gives up a forced mate.
+// Opening variety: early in the game, any move within this many pawns of the best one can be played (closer ones more often), so engine-vs-engine games don't follow the same 20 moves every time. It fades out over the first OPENING_PLIES half-moves and never gives up a forced mate.
 const VARIETY_MARGIN = 0.15
 
 // Pruning helpers (see null-move pruning and late move reductions in the search).
@@ -806,25 +744,17 @@ const hasOfficers = (board, color) => {
 }
 const OPENING_PLIES = 16
 
-// ---- Search experiments ----
-// Each switch is off by default, so bots play exactly as before until one is turned on (the search
-// baseline test guards that). Measure one with `npm run match -- adaKessler adaKessler 200
-// --seconds 0.5 --features '{"pvs":true}'`, and once it proves itself, make it the default (and bump
-// ENGINE_VERSION).
-//   checkBonus  - actually apply the check bonus (it never applied: see staticScore), to the side
-//                 that gave check, i.e. when the side to move is in check
-//   pvs         - principal variation search: after the first move, try the rest with a zero-width
-//                 window and only search one properly if it beats the best so far
-//   aspiration  - start each deeper iteration with a narrow window around the last score
-//   delta       - quiescence: skip a capture that can't lift the score to alpha even if it wins the piece
-//   badCaptures - quiescence: skip a capture by a more valuable piece of a defended, cheaper one
-//   futility    - one move from the horizon, skip quiet non-checking moves when the position is too
-//                 far below alpha for a quiet move to rescue
-//   nullMove    - null-move pruning (implemented long ago, but off)
+/* ---- Search experiments ----
+   Each switch is off by default, so bots play exactly as before until one is turned on (the search baseline test guards that). Measure one with `npm run match -- adaKessler adaKessler 200 --seconds 0.5 --features '{"pvs":true}'`, and once it proves itself, make it the default (and bump ENGINE_VERSION).
+     checkBonus  - actually apply the check bonus (it never applied: see staticScore), to the side that gave check, i.e. when the side to move is in check
+     pvs         - principal variation search: after the first move, try the rest with a zero-width window and only search one properly if it beats the best so far
+     aspiration  - start each deeper iteration with a narrow window around the last score
+     delta       - quiescence: skip a capture that can't lift the score to alpha even if it wins the piece
+     badCaptures - quiescence: skip a capture by a more valuable piece of a defended, cheaper one
+     futility    - one move from the horizon, skip quiet non-checking moves when the position is too far below alpha for a quiet move to rescue
+     nullMove    - null-move pruning (implemented long ago, but off) */
 const SEARCH_FEATURES = ['checkBonus', 'pvs', 'aspiration', 'delta', 'badCaptures', 'futility', 'nullMove']
-// What strong bots (depth 4+) search with unless told otherwise. All six together beat the old search
-// 115-74 (=11) over 200 games at 0.5 s a move (+72 Elo, 95%: +26 to +122). checkBonus isn't here:
-// with the value Ada evolved while it did nothing (3.67) it lost badly, so it needs a sane value first.
+// What strong bots (depth 4+) search with unless told otherwise. All six together beat the old search 115-74 (=11) over 200 games at 0.5 s a move (+72 Elo, 95%: +26 to +122). checkBonus isn't here: with the value Ada evolved while it did nothing (3.67) it lost badly, so it needs a sane value first.
 const DEFAULT_STRONG_FEATURES = Object.freeze({ pvs: true, aspiration: true, delta: true, badCaptures: true, futility: true, nullMove: true })
 const ASPIRATION_WINDOW = 0.5
 const DELTA_MARGIN = 2
@@ -834,16 +764,14 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
     const F = features || {}
     for(const k of Object.keys(F)) if(!SEARCH_FEATURES.includes(k)) throw new Error(`Unknown search feature "${k}"`)
     const nullMoves = prune === true || prune == 'null' || Boolean(F.nullMove)
-    // Reductions would cut short exactly the near-best alternatives opening variety picks from,
-    // so they only start once the opening is over.
+    // Reductions would cut short exactly the near-best alternatives opening variety picks from, so they only start once the opening is over.
     const reductions = (prune === true || prune == 'lmr') && !variety
     // Root moves scored within `variety` of the best, from the last finished iteration.
     let rootScores = null
     let iterationScores = null
     let rootDepth = 0
     const isBlind = oversight ? blindSpotCheck(oversight, (Math.random() * 4294967296) >>> 0) : null
-    // Splits moves into the ones this bot notices and the ones it doesn't. The unnoticed ones are
-    // only looked at if none of the noticed ones turn out to be legal.
+    // Splits moves into the ones this bot notices and the ones it doesn't. The unnoticed ones are only looked at if none of the noticed ones turn out to be legal.
     const noticed = (board, moves, inCheck) => {
         if(!isBlind) return { moves, visible: moves.length }
         const seen = [], missed = []
@@ -867,19 +795,14 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
     let bestMove = null
     const startTime = Date.now()
 
-    // The time limit only applies once depth 1 is done: a bot must always finish at least a
-    // one-move search, or it would fall back to an arbitrary move (and shuffle the same piece).
+    // The time limit only applies once depth 1 is done: a bot must always finish at least a one-move search, or it would fall back to an arbitrary move (and shuffle the same piece).
     let enforceTime = false
 
-    // Transposition table: positions already searched this move, keyed by board + side to move.
-    // The same position is often reached by different move orders; this skips re-searching it and
-    // remembers which move was best, so later passes try that move first.
+    // Transposition table: positions already searched this move, keyed by board + side to move. The same position is often reached by different move orders; this skips re-searching it and remembers which move was best, so later passes try that move first.
     const table = new Map()
     const sameMove = (a, b) => a && b && a.from == b.from && a.to == b.to
 
-    // Move ordering memory: "killer" quiet moves that caused a cutoff at each depth, and a history
-    // score for every from->to pair that has caused cutoffs anywhere. Trying good moves first lets
-    // alpha-beta prune far more of the tree.
+    // Move ordering memory: "killer" quiet moves that caused a cutoff at each depth, and a history score for every from->to pair that has caused cutoffs anywhere. Trying good moves first lets alpha-beta prune far more of the tree.
     const killers = []
     const history = new Int32Array(91 * 91)
     const quietScore = (m, ply) => {
@@ -889,9 +812,7 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
         return Math.min(700, history[m.from * 91 + m.to])
     }
 
-    // Every caller passes enPassant = null, and maximizingColor is the same for the whole search,
-    // so board + side to move fully determine the score - which is what the cache is keyed on.
-    // Off for bots whose evaluation adds random noise (caching would freeze the noise per position).
+    // Every caller passes enPassant = null, and maximizingColor is the same for the whole search, so board + side to move fully determine the score - which is what the cache is keyed on. Off for bots whose evaluation adds random noise (caching would freeze the noise per position).
     const generation = ++evalGeneration
     const staticScore = (board, turn, maximizingColor, enPassant) => {
         searchStats.evalRequests++
@@ -904,11 +825,7 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
                 return evalCacheScore[slot]
             }
         }
-        // NOTE: there used to be `if(kingAttacked(board, other(turn))) s += checkBonus` here, but
-        // every caller has already rejected positions where the side that just moved left its own
-        // king attacked, so it was never true - the check bonus has never applied (0 times in the
-        // search baseline). Removed for speed; applying the bonus properly (when the side to move is
-        // in check) would change how every bot plays, so it needs its own match test.
+        // NOTE: there used to be `if(kingAttacked(board, other(turn))) s += checkBonus` here, but every caller has already rejected positions where the side that just moved left its own king attacked, so it was never true - the check bonus has never applied (0 times in the search baseline). Removed for speed; applying the bonus properly (when the side to move is in check) would change how every bot plays, so it needs its own match test.
         let s = evaluate(board, maximizingColor, enPassant, turn)
         // The check bonus done right (experiment): the side to move is in check, so the other side gave it.
         if(F.checkBonus && kingAttacked(board, turn)) s += turn == maximizingColor ? -checkBonus : checkBonus
@@ -916,10 +833,7 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
         return s
     }
 
-    // Quiescence search: at the depth limit, keep playing out captures (and promotions) until the position is
-    // quiet, so the bot never stops halfway through a trade ("I won a pawn!" - and then the
-    // recapture it didn't look at takes a knight). The side to move may also "stand pat" and
-    // decline to capture, so this only ever finds captures that actually help.
+    // Quiescence search: at the depth limit, keep playing out captures (and promotions) until the position is quiet, so the bot never stops halfway through a trade ("I won a pawn!" - and then the recapture it didn't look at takes a knight). The side to move may also "stand pat" and decline to capture, so this only ever finds captures that actually help.
     const quiesce = (board, turn, alpha, beta, maximizingColor, ply, qDepth) => {
         if(enforceTime && Date.now() - startTime > timeLimitMs) return { timeout: true }
         if(kingAttacked(board, other(turn))) return { illegal: true }
@@ -968,23 +882,20 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
         // The previous move left its own king in check: not a legal position.
         if(ply > 0 && kingAttacked(board, other(turn))) return { illegal: true }
 
-        // Any position (at any depth) that already happened in the game counts as a draw by
-        // repetition - including ones the opponent could steer back into with their reply.
+        // Any position (at any depth) that already happened in the game counts as a draw by repetition - including ones the opponent could steer back into with their reply.
         const fen = ply > 0 ? boardToFen(board) : null
         if(fen && seen?.size && seen.has(`${fen}|${turn}`)) return { score: REPETITION_SCORE, move: null }
 
         const inCheck = kingAttacked(board, turn)
         const mateScore = _ => turn != maximizingColor ? (MATE - ply) : (-MATE + ply)
 
-        // Check extension: when a side is in check, look one move further. Checks are forcing, so
-        // this costs little and lets the search see long mating attacks through to the end.
+        // Check extension: when a side is in check, look one move further. Checks are forcing, so this costs little and lets the search see long mating attacks through to the end.
         if(extendChecks && inCheck && ply > 0 && ply < rootDepth * 2 + 2) depth++
 
         if(!depth && quiescence && ply > 0) return quiesce(board, turn, alpha, beta, maximizingColor, ply, QUIESCENCE_DEPTH)
 
         if(!depth){
-            // Full mate detection needs a legal move search, so at leaves only do it when in check
-            // (a stalemate at a leaf is rare enough to ignore).
+            // Full mate detection needs a legal move search, so at leaves only do it when in check (a stalemate at a leaf is rare enough to ignore).
             if(inCheck && !hasLegalMove(board, turn)) return { score: mateScore(), move: null }
 
             searchStats.evalRequests++
@@ -1002,10 +913,7 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
             if(cached.flag == TT_UPPER && cached.score <= alpha) return { score: cached.score, move: cached.move }
         }
 
-        // Null-move pruning: let the side to move "pass". If the position is still so good that
-        // the opponent can't bring it back within the window even with a free move, searching it
-        // properly is a waste of time. Skipped in check, right after another pass, and when only
-        // pawns are left (where passing can genuinely be better than any move: zugzwang).
+        // Null-move pruning: let the side to move "pass". If the position is still so good that the opponent can't bring it back within the window even with a free move, searching it properly is a waste of time. Skipped in check, right after another pass, and when only pawns are left (where passing can genuinely be better than any move: zugzwang).
         const maximizing = turn == maximizingColor
         if(nullMoves && allowNull && ply > 0 && depth >= 3 && !inCheck && Number.isFinite(maximizing ? beta : alpha) && hasOfficers(board, turn)
             // Only worth trying when the position already looks good for the side to move.
@@ -1023,9 +931,7 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
 
         const { moves, missed } = noticed(board, pseudoMoves(board, turn, ply == 0 ? enPassant : null), inCheck)
 
-        // At the root, shuffle before sorting so equally-good moves are chosen at random.
-        // Otherwise ties go to whichever piece comes first on the board, and a bot with nothing
-        // better to do keeps moving that same piece (often a back-rank rook) around.
+        // At the root, shuffle before sorting so equally-good moves are chosen at random. Otherwise ties go to whichever piece comes first on the board, and a bot with nothing better to do keeps moving that same piece (often a back-rank rook) around.
         if(ply == 0){
             for(let i = moves.length - 1; i > 0; i--){
                 const j = Math.floor(Math.random() * (i + 1))
@@ -1052,8 +958,7 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
 
         // Futility pruning (experiment): one move from the horizon, how good the position is right now.
         const futilityBase = F.futility && depth == 1 && ply > 0 && !inCheck ? staticScore(board, turn, maximizingColor, null) : null
-        // PVS (experiment) needs a finite bound to build its zero-width window from, and stays off at a
-        // root that keeps its window open for opening variety.
+        // PVS (experiment) needs a finite bound to build its zero-width window from, and stays off at a root that keeps its window open for opening variety.
         const pvs = F.pvs && !(ply == 0 && variety)
 
         for(let i = 0; i < moves.length; i++){
@@ -1061,9 +966,7 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
             if(i >= visibleCount && legalCount) break
             const nextBoard = playOnCopy(board, move.from, move.to)
 
-            // Late move reductions: moves are ordered best-first, so a quiet move far down the
-            // list is rarely the best. Look at it one move shallower with a narrow window first,
-            // and only search it properly if it turns out better than expected.
+            // Late move reductions: moves are ordered best-first, so a quiet move far down the list is rarely the best. Look at it one move shallower with a narrow window first, and only search it properly if it turns out better than expected.
             let r = null
             const quiet = !board[move.to].piece && !isPromotion(board, move)
             if(futilityBase != null && legalCount && quiet && i < visibleCount && !kingAttacked(nextBoard, other(turn))
@@ -1081,8 +984,7 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
                 if(r.illegal || (maximizing ? r.score > alpha : r.score < beta)) r = null
             }
 
-            // PVS: after the first legal move, a zero-width window just asks "is this one better?";
-            // only a move that says yes gets searched again with the real window.
+            // PVS: after the first legal move, a zero-width window just asks "is this one better?"; only a move that says yes gets searched again with the real window.
             if(!r && pvs && legalCount && Number.isFinite(maximizing ? alpha : beta)){
                 r = maximizing
                     ? search(nextBoard, other(turn), null, depth - 1, alpha, alpha + NULL_WINDOW, maximizingColor, ply + 1)
@@ -1106,8 +1008,7 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
             }
             if(ply == 0 && variety && score > alpha) iterationScores.push({ move, score })
 
-            // With opening variety on, the root keeps its window open a little below the best
-            // score, so moves that are nearly as good get exact scores too.
+            // With opening variety on, the root keeps its window open a little below the best score, so moves that are nearly as good get exact scores too.
             if(maximizing){
                 alpha = Math.max(alpha, ply == 0 && variety ? value - variety : value)
             }
@@ -1141,8 +1042,7 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
         rootDepth = depth
         iterationScores = []
         let r
-        // Aspiration windows (experiment): expect a score near the last one; if it lands outside the
-        // window, search again with the full window.
+        // Aspiration windows (experiment): expect a score near the last one; if it lands outside the window, search again with the full window.
         if(F.aspiration && !variety && depth >= 3 && bestScore != null && Math.abs(bestScore) < MATE - 1000){
             const lo = bestScore - ASPIRATION_WINDOW, hi = bestScore + ASPIRATION_WINDOW
             r = search(rootBoard, rootTurn, rootEnPassant, depth, lo, hi, rootTurn, 0)
@@ -1177,27 +1077,20 @@ const iterativeDeepening = (rootBoard, rootTurn, rootEnPassant, maxDepth, timeLi
     return bestMove
 }
 
-// Parses the FEN, runs a timeboxed alpha-beta search, and returns a ready-to-play move.
-// Falls back to any legal move if the search times out before finishing depth 1 (e.g. a cold start),
-// so a bot never silently stalls the game by returning nothing.
-//
-// Two optional "personality" knobs make weaker but still sensible opponents:
-//   noise          - random error (in pawns) added to every position the bot evaluates, so it
-//                    misjudges close positions the way a human does
-//   blunderChance  - probability of skipping the search and playing a random legal move
-//   oversight      - 0-1, how often a move goes unnoticed (see blindSpotCheck): the human way to
-//                    miss a mate in 1 or hang a piece
-// `timeBudgetMs` (optional) caps thinking time when the bot is on a clock.
+/* Parses the FEN, runs a timeboxed alpha-beta search, and returns a ready-to-play move. Falls back to any legal move if the search times out before finishing depth 1 (e.g. a cold start), so a bot never silently stalls the game by returning nothing.
+
+   Two optional "personality" knobs make weaker but still sensible opponents:
+     noise          - random error (in pawns) added to every position the bot evaluates, so it misjudges close positions the way a human does
+     blunderChance  - probability of skipping the search and playing a random legal move
+     oversight      - 0-1, how often a move goes unnoticed (see blindSpotCheck): the human way to miss a mate in 1 or hang a piece
+   `timeBudgetMs` (optional) caps thinking time when the bot is on a clock. */
 const searchBot = ({ fen, turn, enPassant, seen = null, recentOwnMoves = null, lastOwnMove = null, ply = null, maxDepth, timeLimitMs, timeBudgetMs = null, evaluate, noise = 0, blunderChance = 0, quiescence = false, oversight = 0, prune = null, checkBonus = CHECK_BONUS, features = null }) => {
     if(timeBudgetMs != null) timeLimitMs = Math.min(timeLimitMs, timeBudgetMs)
     const board = parseFen(fen)
 
-    // The stronger bots (4+ moves deep) get the full treatment: a deeper search as pieces come off
-    // (with fewer pieces each move is far cheaper, so the time limit becomes the real cap), check
-    // extensions, late move reductions, and some variety in the opening.
-    //
-    // Null-move pruning is available too (prune: 'null' or true) but is off: in test matches at 1s
-    // a move, reductions alone scored 8.5/12 against the old search, null-move 8/12, both 7/12.
+    /* The stronger bots (4+ moves deep) get the full treatment: a deeper search as pieces come off (with fewer pieces each move is far cheaper, so the time limit becomes the real cap), check extensions, late move reductions, and some variety in the opening.
+
+       Null-move pruning is available too (prune: 'null' or true) but is off: in test matches at 1s a move, reductions alone scored 8.5/12 against the old search, null-move 8/12, both 7/12. */
     const strong = maxDepth >= 4
     let depthLimit = maxDepth
     if(strong){
@@ -1239,8 +1132,8 @@ const EVALUATORS = {
     master: evaluateMaster
 }
 
-// Builds a complete bot module from a profile and search settings, e.g.
-//   makeEngineBot({ id, name, description, category, icon, elo }, { maxDepth: 2, timeLimitMs: 800, eval: 'central', noise: 0.5 })
+/* Builds a complete bot module from a profile and search settings, e.g.
+     makeEngineBot({ id, name, description, category, icon, elo }, { maxDepth: 2, timeLimitMs: 800, eval: 'central', noise: 0.5 }) */
 const makeEngineBot = (profile, { eval: evalName = 'material', ...search }) => {
     const evaluate = EVALUATORS[evalName]
     if(!evaluate) throw new Error(`Unknown evaluator "${evalName}" for bot ${profile.id}`)

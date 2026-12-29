@@ -1,8 +1,6 @@
 import { requestLeaderboard } from './profile.js'
 
-// Pages on the home screen: #/ (home), #/play, #/bots, #/leaderboard, #/rules. Everything is one
-// HTML file; switching pages just shows a different section, so games, sockets and settings
-// all carry on as normal. The old single-page anchors (#local, #ladder...) still work.
+// Pages on the home screen: #/ (home), #/play, #/bots, #/leaderboard, #/rules. Everything is one HTML file; switching pages just shows a different section, so games, sockets and settings all carry on as normal. The old single-page anchors (#local, #ladder...) still work.
 const PAGES = ['home', 'play', 'bots', 'leaderboard', 'rules']
 const TITLES = { home: 'QRS Chess · Hexagonal Chess Online', play: 'Play a friend · QRS Chess', bots: 'Bots · QRS Chess', leaderboard: 'Leaderboard · QRS Chess', rules: 'How to play · QRS Chess' }
 const LEGACY = { local: 'bots', ladder: 'leaderboard', rules: 'rules', 'open-games': 'play', multiplayer: 'play' }

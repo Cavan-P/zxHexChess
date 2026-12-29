@@ -1,14 +1,8 @@
-// Batch Elo fit (Bradley-Terry on the Elo scale, the same model BayesElo / Ordo use).
-//
-// Instead of nudging ratings after every game - where the answer depends on game order and the whole
-// pool can drift - this finds the one set of ratings that best explains ALL the games at once:
-// P(white scores) = 1 / (1 + 10^(-(Rwhite - Rblack + W) / 400)), where W is the advantage of moving
-// first. Draws count as half a win. One bot (the anchor) is pinned to a fixed rating, which is what
-// gives the numbers a stable meaning from one tournament to the next.
-//
-// A very weak prior (every rating ~ Normal(anchor, 1500)) keeps bots with zero wins (or zero losses)
-// finite instead of running off to -infinity; for any bot with real results it moves the rating by
-// a point or two at most.
+/* Batch Elo fit (Bradley-Terry on the Elo scale, the same model BayesElo / Ordo use).
+
+   Instead of nudging ratings after every game - where the answer depends on game order and the whole pool can drift - this finds the one set of ratings that best explains ALL the games at once: P(white scores) = 1 / (1 + 10^(-(Rwhite - Rblack + W) / 400)), where W is the advantage of moving first. Draws count as half a win. One bot (the anchor) is pinned to a fixed rating, which is what gives the numbers a stable meaning from one tournament to the next.
+
+   A very weak prior (every rating ~ Normal(anchor, 1500)) keeps bots with zero wins (or zero losses) finite instead of running off to -infinity; for any bot with real results it moves the rating by a point or two at most. */
 
 const K = Math.LN10 / 400
 const PRIOR_SD = 1500
@@ -35,8 +29,7 @@ const solve = (A, b) => {
     return x
 }
 
-// Bots that can be reached from the anchor through games. Anyone else has no link to the anchor, so
-// there's nothing to measure them against.
+// Bots that can be reached from the anchor through games. Anyone else has no link to the anchor, so there's nothing to measure them against.
 const connectedTo = (anchorId, games) => {
     const adj = new Map()
     const link = (a, b) => { if(!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b) }
@@ -47,9 +40,7 @@ const connectedTo = (anchorId, games) => {
     return seen
 }
 
-// games: [{ white, black, score }] with score from white's side (1, 0.5 or 0).
-// Returns { ratings: { id: { elo, se } }, whiteAdvantage: { elo, se }, unconnected: [ids], iterations }.
-// `se` is the standard error relative to the anchor (whose own se is 0).
+// games: [{ white, black, score }] with score from white's side (1, 0.5 or 0). Returns { ratings: { id: { elo, se } }, whiteAdvantage: { elo, se }, unconnected: [ids], iterations }. `se` is the standard error relative to the anchor (whose own se is 0).
 const fitRatings = ({ games, anchorId, anchorElo = 400 }) => {
     const ids = [...new Set(games.flatMap(g => [g.white, g.black]))]
     const reachable = connectedTo(anchorId, games)

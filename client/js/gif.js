@@ -5,9 +5,7 @@ import { drawHexagon } from './hexagon.js'
 import { SPRITES } from './piece.js'
 import { describeResult } from './network.js'
 
-// "Download GIF": replays the game from the start position into an animated GIF, entirely in the
-// browser. Each position is drawn onto an offscreen canvas with the same board code, textures and
-// piece set as the live board (no coordinates), the last move's cells highlighted.
+// "Download GIF": replays the game from the start position into an animated GIF, entirely in the browser. Each position is drawn onto an offscreen canvas with the same board code, textures and piece set as the live board (no coordinates), the last move's cells highlighted.
 
 const SPEEDS = {
     normal: { move: 1000, last: 4000 },
@@ -175,8 +173,7 @@ export const buildGameGif = async (speed = 'normal', onProgress = _ => {}) => {
         return ctx.getImageData(0, 0, width, height).data
     }
 
-    // One shared palette for the whole GIF, taken from the start, the first move (for the
-    // highlight colours) and the final position. Index 255 is kept free for "unchanged" pixels.
+    // One shared palette for the whole GIF, taken from the start, the first move (for the highlight colours) and the final position. Index 255 is kept free for "unchanged" pixels.
     const last = positions.length - 1
     const samplePlies = [...new Set([0, Math.min(1, last), last])]
     const sample = new Uint8ClampedArray(width * height * 4 * samplePlies.length)

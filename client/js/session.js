@@ -1,7 +1,6 @@
-// Which seat this browser holds, so a refresh or a dropped connection can take it back.
-//
-// The tab's own copy (sessionStorage) survives a refresh. The shared copy (localStorage) covers
-// closing the tab and coming back later, and is only used if no other tab has the seat open.
+/* Which seat this browser holds, so a refresh or a dropped connection can take it back.
+
+   The tab's own copy (sessionStorage) survives a refresh. The shared copy (localStorage) covers closing the tab and coming back later, and is only used if no other tab has the seat open. */
 const KEY = 'qrs.seat'
 
 const read = store => { try { return JSON.parse(window[store].getItem(KEY)) } catch(e){ return null } }

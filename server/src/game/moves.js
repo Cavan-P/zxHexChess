@@ -98,8 +98,7 @@ const blackPawnStartCells = [10, 14, 16, 19, 22, 24, 28, 29, 34]
 const coordIndexMap = {}
 coordinates.forEach((c, i) => { coordIndexMap[c.join(',')] = i })
 
-// Pawns promote on the far edge of the board: every cell with no cell directly in front of it.
-// Derived from the geometry rather than hand-listed (the old hand-written lists missed the corners).
+// Pawns promote on the far edge of the board: every cell with no cell directly in front of it. Derived from the geometry rather than hand-listed (the old hand-written lists missed the corners).
 const promotionCells = {
     white: coordinates.map((c, i) => coordIndexMap[`${c[0]},${c[1] - 1},${c[2] + 1}`] == undefined ? i : -1).filter(i => i >= 0),
     black: coordinates.map((c, i) => coordIndexMap[`${c[0]},${c[1] + 1},${c[2] - 1}`] == undefined ? i : -1).filter(i => i >= 0)

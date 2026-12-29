@@ -1,6 +1,4 @@
-// Bot table talk. Watches the game from one bot's seat, spots situations worth commenting on
-// (hung pieces, sacrifices, checks, swings, drawish endings...) and says a line from that bot's
-// personality. Purely canned lines - no AI, no dependencies.
+// Bot table talk. Watches the game from one bot's seat, spots situations worth commenting on (hung pieces, sacrifices, checks, swings, drawish endings...) and says a line from that bot's personality. Purely canned lines - no AI, no dependencies.
 
 const { parseFen, generateLegalMoves, cellName } = require('../../game/moves')
 const { getPersonality } = require('./personalities')
@@ -14,8 +12,7 @@ const BIG_SWING = 5                // material lead (in pawns) that counts as "w
 
 const other = c => c == 'white' ? 'black' : 'white'
 
-// Conditions a line can require (see personalities.js), checked against the live board so a bot
-// never brags about a queen it no longer has.
+// Conditions a line can require (see personalities.js), checked against the live board so a bot never brags about a queen it no longer has.
 const CONDITIONS = {
     hasQueen: c => c.queens > 0,
     noQueen: c => c.queens == 0,
@@ -40,8 +37,7 @@ const materialBalance = (board, color) =>
 
 const totalMaterial = board => board.reduce((sum, c) => sum + (c.piece ? value(c) : 0), 0)
 
-// Pieces of `color` (worth at least `minValue`) that the opponent can win: attacked and either
-// undefended or attacked by something cheaper. Pseudo-legal, which is plenty for table talk.
+// Pieces of `color` (worth at least `minValue`) that the opponent can win: attacked and either undefended or attacked by something cheaper. Pseudo-legal, which is plenty for table talk.
 const hangingPieces = (board, color, enPassant, minValue = 3) => {
     const enemy = other(color)
     const cheapestAttacker = new Map()
@@ -220,12 +216,10 @@ class Chatter {
             if(move.promotion) candidates.push(['playerPromotes', 0.7])
             if(move.check != null) candidates.push(['playerChecks', 0.35 * chattiness + 0.1])
 
-            // Did they just leave something en prise? Could be a blunder... or a sacrifice.
-            // (A piece that just captured something at least as valuable is only an even trade.)
+            // Did they just leave something en prise? Could be a blunder... or a sacrifice. (A piece that just captured something at least as valuable is only an even trade.)
             const isTrade = c => c.cell == move.to && move.captured && VALUES[move.captured.toLowerCase()] >= value(c)
             const loose = hangingPieces(after, opp, game.enPassant, 3).find(c => !isTrade(c))
-            // Remember it, but only say something if we actually take it (see beforeOwnMove), so a
-            // bot never shouts "free bishop!" and then ignores the bishop.
+            // Remember it, but only say something if we actually take it (see beforeOwnMove), so a bot never shouts "free bishop!" and then ignores the bishop.
             this.spotted = null
             if(loose){
                 if(!this.sac) this.sac = { cell: loose.cell, before: materialBalance(before, opp), ply, taken: false }
@@ -258,8 +252,7 @@ class Chatter {
         this.scheduleIdle(game, ply)
     }
 
-    // Called with the bot's chosen move just before it's played. If it grabs the loose piece we
-    // spotted, announce it first. Returns true if the room should pause a beat before moving.
+    // Called with the bot's chosen move just before it's played. If it grabs the loose piece we spotted, announce it first. Returns true if the room should pause a beat before moving.
     beforeOwnMove(move){
         const spotted = this.spotted
         this.spotted = null

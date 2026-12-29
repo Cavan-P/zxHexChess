@@ -1,18 +1,12 @@
-// Collects training positions for Texel tuning (scripts/texelTune.js): plays fast games between
-// strong evaluation genomes and records every quiet position with how the game ended.
-//
-//   npm run collect -- [games=500] [--depth 4] [--ms 200] [--hours H]
-//
-// --hours keeps starting games until that long has passed, instead of playing a set number.
-//
-// Appends to data/texel/positions.jsonl, one { fen, turn, r } per line, where r is White's score
-// (1 win, 0.75 stalemate win, 0.5 draw, 0 loss). Run it in the background for as long as you like - more positions
-// make tuning more reliable (aim for 100k+); each finished game is saved as it ends.
-//
-// Players: Ada and her frozen snapshots, the master/positional presets the top hand-written bots
-// use, and mutated variants of Ada so the games cover a wider range of positions. Depth 4+ turns on
-// opening variety, so games don't repeat. Skipped: the first 8 plies (book-like openings),
-// positions in check, and positions right after a capture (not quiet - a recapture is pending).
+/* Collects training positions for Texel tuning (scripts/texelTune.js): plays fast games between strong evaluation genomes and records every quiet position with how the game ended.
+
+     npm run collect -- [games=500] [--depth 4] [--ms 200] [--hours H]
+
+   --hours keeps starting games until that long has passed, instead of playing a set number.
+
+   Appends to data/texel/positions.jsonl, one { fen, turn, r } per line, where r is White's score (1 win, 0.75 stalemate win, 0.5 draw, 0 loss). Run it in the background for as long as you like - more positions make tuning more reliable (aim for 100k+); each finished game is saved as it ends.
+
+   Players: Ada and her frozen snapshots, the master/positional presets the top hand-written bots use, and mutated variants of Ada so the games cover a wider range of positions. Depth 4+ turns on opening variety, so games don't repeat. Skipped: the first 8 plies (book-like openings), positions in check, and positions right after a capture (not quiet - a recapture is pending). */
 const fs = require('fs')
 const path = require('path')
 const { playTrainingGame, shutdown, POOL_SIZE } = require('../src/ai/trainPool')

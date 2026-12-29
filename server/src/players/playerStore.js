@@ -1,7 +1,6 @@
-// Player profiles and Elo ratings, persisted to a JSON file.
-//
-// There are no passwords: a profile is created with just a display name, and the browser keeps
-// a random secret token that proves it owns that profile. Only a hash of the token is stored.
+/* Player profiles and Elo ratings, persisted to a JSON file.
+
+   There are no passwords: a profile is created with just a display name, and the browser keeps a random secret token that proves it owns that profile. Only a hash of the token is stored. */
 
 const fs = require('fs')
 const path = require('path')
@@ -138,9 +137,7 @@ class PlayerStore {
         return true
     }
 
-    // Takes one lost game off a player's record, as if it had never been played. `index` is its place
-    // in their rating history (default: the latest). Ratings after it move up by what it cost.
-    // The opponent's rating isn't touched. Returns { error } or { before, after }.
+    // Takes one lost game off a player's record, as if it had never been played. `index` is its place in their rating history (default: the latest). Ratings after it move up by what it cost. The opponent's rating isn't touched. Returns { error } or { before, after }.
     undoLoss(id, index = null){
         const player = this.players[id]
         if(!player) return { error: 'Unknown player' }
@@ -233,8 +230,7 @@ class PlayerStore {
         return result
     }
 
-    // A player against a bot with a fixed rating. Only the player's rating moves, so bots stay
-    // stable reference points on the ladder. Wins are also remembered per bot.
+    // A player against a bot with a fixed rating. Only the player's rating moves, so bots stay stable reference points on the ladder. Wins are also remembered per bot.
     recordBotGame(id, botRating, score, botId = null){
         const player = this.players[id]
         if(!player) return null

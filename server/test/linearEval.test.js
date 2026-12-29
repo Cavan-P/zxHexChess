@@ -25,8 +25,7 @@ const randomPositions = (count, seed) => {
     return out
 }
 
-// The same position with the colours swapped (board turned 180 degrees) must score exactly the
-// opposite: no feature may favour one colour.
+// The same position with the colours swapped (board turned 180 degrees) must score exactly the opposite: no feature may favour one colour.
 const colourMirror = board => board.map((c, i) => {
     const src = board[NEG[i]]
     if(!src.piece) return { ...c, piece: '', color: '' }

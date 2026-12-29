@@ -1,10 +1,8 @@
-// Trains an evolved bot from the command line, the same as "Keep training" in the Lab, without the
-// server running. The result is saved into the bot's file (its id, Elo record and play settings
-// are kept).
-//
-//   npm run train -- [--bot adaKessler] [--gens 30] [--pop 16] [--games 2] [--depth 3] [--seconds 0.25]
-//
-// scripts/overnight.js runs this and then a match, unattended.
+/* Trains an evolved bot from the command line, the same as "Keep training" in the Lab, without the server running. The result is saved into the bot's file (its id, Elo record and play settings are kept).
+
+     npm run train -- [--bot adaKessler] [--gens 30] [--pop 16] [--games 2] [--depth 3] [--seconds 0.25]
+
+   scripts/overnight.js runs this and then a match, unattended. */
 const { runEvolution, materializeGenome, readEvolvedBot } = require('../src/ai/evolve')
 const { shutdown } = require('../src/ai/trainPool')
 

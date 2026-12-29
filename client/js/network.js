@@ -72,8 +72,7 @@ const reconnect = onFenInit => {
 const resumeGame = _ => {
     const inGame = Game.state == 'playing' || Game.state == 'gameOver'
     if(inGame && Game.playerColor == 'spectator') return send({ type: 'resumeRoom', code: Game.roomCode })
-    // Another tab's game is only picked up when the page is first opened, never by a tab that
-    // was already sitting on the home screen.
+    // Another tab's game is only picked up when the page is first opened, never by a tab that was already sitting on the home screen.
     const seat = currentSeat({ includeOtherTabs: pageJustLoaded })
     pageJustLoaded = false
     if(seat) send({ type: 'resumeRoom', ...seat })
@@ -107,8 +106,7 @@ const connect = onFenInit => {
         pingSentAt = null
         const data = JSON.parse(msg.data)
 
-        // Clock snapshots ride along on init/move/gameOver; remember when we got each one so the
-        // display can count down smoothly between server updates.
+        // Clock snapshots ride along on init/move/gameOver; remember when we got each one so the display can count down smoothly between server updates.
         if('clock' in data){
             Game.clock = data.clock
             Game.clockReceivedAt = performance.now()
@@ -219,8 +217,7 @@ const connect = onFenInit => {
 
             case 'illegalMove':
                 play('illegal')
-                // Only the drawing is ahead of the server: currentCell changes when a move is
-                // confirmed, so it's always the right place to go back to.
+                // Only the drawing is ahead of the server: currentCell changes when a move is confirmed, so it's always the right place to go back to.
                 Game.pendingMove?.piece.snapBack()
 
                 Game.pendingMove = null
@@ -333,8 +330,7 @@ const handleMove = data => {
     Game.positions?.push(fen)
     Game.plyMoves?.push({ from, to, check: data.check })
 
-    // Looking back at an earlier position: record the move but leave the board alone. Returning to
-    // the live position (End / the ⏭ button) catches the board up.
+    // Looking back at an earlier position: record the move but leave the board alone. Returning to the live position (End / the ⏭ button) catches the board up.
     if(Game.viewPly != null){
         Game.fen = fen
         Game.onMovePlayed?.(data.notation)
@@ -370,8 +366,7 @@ const handleMove = data => {
     }
 
     Game.fen = fen
-    // A piece still being dragged stays in hand (you might be lining up a premove); only let go
-    // of it if it was just captured.
+    // A piece still being dragged stays in hand (you might be lining up a premove); only let go of it if it was just captured.
     if(Game.draggedPiece && !Game.pieces.includes(Game.draggedPiece)) Game.draggedPiece = null
     if(!Game.draggedPiece){
         Game.cells.forEach(cell => cell.isLegalTarget = false)
@@ -476,8 +471,7 @@ const renderRatingChange = ratings => {
 
 const handleGameOver = (result, { quiet = false, ratings } = {}) => {
     cancelPremove()
-    // Ignore the result of a game we've already left (leaving mid-game resigns, and the server's
-    // game-over message arrives after we're back on the home screen).
+    // Ignore the result of a game we've already left (leaving mid-game resigns, and the server's game-over message arrives after we're back on the home screen).
     if(!result || Game.state == 'idle') return
 
     Game.state = 'gameOver'

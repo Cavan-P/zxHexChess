@@ -1,11 +1,9 @@
-// Worker threads for bot training, separate from the pool that plays live bot moves, so training
-// never slows down people's games. One training game per worker at a time.
+// Worker threads for bot training, separate from the pool that plays live bot moves, so training never slows down people's games. One training game per worker at a time.
 const { Worker } = require('worker_threads')
 const os = require('os')
 const path = require('path')
 
-// 6 by default, so training from the Lab leaves room for live games. TRAIN_THREADS raises it for
-// unattended runs with the server stopped (scripts/iterate.js sets it).
+// 6 by default, so training from the Lab leaves room for live games. TRAIN_THREADS raises it for unattended runs with the server stopped (scripts/iterate.js sets it).
 const POOL_SIZE = Math.max(1, Math.min(+process.env.TRAIN_THREADS || 6, os.cpus().length - 1))
 
 const workers = []

@@ -1,9 +1,6 @@
-// Achievements: little badges earned by playing. Each one has an id, a name, a description, an
-// icon (Font Awesome) and a group, and is checked at the end of every rated game.
-//
-// Some are about the game that just finished (checkmate with a knight, win with under a second on
-// the clock...). Others are about the player's record (reach a 1000 rating, beat every Expert bot),
-// so they're picked up even if they were really earned before achievements existed.
+/* Achievements: little badges earned by playing. Each one has an id, a name, a description, an icon (Font Awesome) and a group, and is checked at the end of every rated game.
+
+   Some are about the game that just finished (checkmate with a knight, win with under a second on the clock...). Others are about the player's record (reach a 1000 rating, beat every Expert bot), so they're picked up even if they were really earned before achievements existed. */
 
 const RATING_STEPS = []
 for(let r = 900; r <= 2500; r += 100) RATING_STEPS.push(r)
@@ -72,12 +69,12 @@ const materialBalance = (fen, color) => {
     return balance
 }
 
-// Everything earned by `color` in the game that just ended.
-//   game        - the GameState (history, positions); `result` defaults to game.result
-//   player      - the player's stored record, already updated with this game
-//   opponent    - { rating, isBot }
-//   clockMs     - the player's remaining time, or null for untimed games
-//   bots        - the current bot list ({ id, category }) for the bot achievements
+/* Everything earned by `color` in the game that just ended.
+     game        - the GameState (history, positions); `result` defaults to game.result
+     player      - the player's stored record, already updated with this game
+     opponent    - { rating, isBot }
+     clockMs     - the player's remaining time, or null for untimed games
+     bots        - the current bot list ({ id, category }) for the bot achievements */
 const checkGame = ({ color, game, result = game.result, player, opponent, ratingBefore, clockMs = null, bots = [] }) => {
     const earned = new Set()
     result ||= {}

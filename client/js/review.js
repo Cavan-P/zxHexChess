@@ -3,8 +3,7 @@ import { Game } from './game.js'
 import { populateBoardFromFen } from './board.js'
 import { clearSelection } from './piece.js'
 
-// Stepping back and forth through the game. Game.positions[n] is the position after n moves
-// (n = 0 is the start); Game.viewPly is the one on screen, or null when showing the live game.
+// Stepping back and forth through the game. Game.positions[n] is the position after n moves (n = 0 is the start); Game.viewPly is the one on screen, or null when showing the live game.
 
 export const lastPly = _ => Math.max(0, (Game.positions?.length || 1) - 1)
 export const isReviewing = _ => Game.viewPly != null

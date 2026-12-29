@@ -20,8 +20,7 @@ const $ = id => document.getElementById(id)
 
 const initial = name => (name || '?').trim().charAt(0).toUpperCase()
 
-// Bots this player has beaten: from their profile, plus any wins saved in this browser
-// (so players who skipped making a profile still get their checkmarks).
+// Bots this player has beaten: from their profile, plus any wins saved in this browser (so players who skipped making a profile still get their checkmarks).
 export const getBeatenBots = _ => new Set([
     ...Object.keys(Game.profile?.botsBeaten || {}),
     ...(storage.get(BEATEN_KEY) || [])

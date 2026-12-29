@@ -2,8 +2,7 @@ import { Game } from './game.js'
 import { drawHexagon } from './hexagon.js'
 import { sendWatchLab } from './network.js'
 
-// The lab: a live grid of every game in the current generation of bot training, or of every game
-// in a tournament. Click a game to watch it large. The server streams positions a few times a second.
+// The lab: a live grid of every game in the current generation of bot training, or of every game in a tournament. Click a game to watch it large. The server streams positions a few times a second.
 
 const $ = id => document.getElementById(id)
 

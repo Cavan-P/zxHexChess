@@ -1,9 +1,7 @@
 import { Game } from './game.js'
 import { play, soundPrefs, setSoundPrefs } from './sound.js'
 
-// Colour schemes, each with a light and a dark mode. All colours live in css/style.css as
-// variables under :root[data-scheme][data-mode]; this module picks which set is active and
-// builds the board's palette (and wood-grain textures) from them.
+// Colour schemes, each with a light and a dark mode. All colours live in css/style.css as variables under :root[data-scheme][data-mode]; this module picks which set is active and builds the board's palette (and wood-grain textures) from them.
 export const SCHEMES = [
     { id: 'classic', name: 'Classic' },
     { id: 'forest', name: 'Forest' },
@@ -16,8 +14,7 @@ export const SCHEMES = [
     { id: 'ember', name: 'Ember' }
 ]
 
-// Board materials. Each is a texture painted in the scheme's own three cell colours, so any
-// scheme works with any material (blue marble, green slate, ruby metal...).
+// Board materials. Each is a texture painted in the scheme's own three cell colours, so any scheme works with any material (blue marble, green slate, ruby metal...).
 export const FINISHES = ['wood', 'marble', 'stone', 'metal', 'flat']
 
 const STORAGE_KEY = 'qrs.theme'
@@ -46,8 +43,7 @@ const hexToRgb = hex => {
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
-// Paints a tileable wood texture in the given base colour: long wavy grain lines, a few lighter
-// streaks and darker pores, plus fine noise. Repeats seamlessly in both directions.
+// Paints a tileable wood texture in the given base colour: long wavy grain lines, a few lighter streaks and darker pores, plus fine noise. Repeats seamlessly in both directions.
 const makeWoodTexture = (baseHex, seed) => {
     const size = 256
     const canvas = document.createElement('canvas')
@@ -145,8 +141,7 @@ const makeMarbleTexture = (baseHex, seed) => {
     const cloudA = valueNoise(size, 4, rand), cloudB = valueNoise(size, 9, rand)
     shade(ctx, size, 34, (x, y) => (cloudA(x, y) - 0.5) * 1.3 + (cloudB(x, y) - 0.5) * 0.6)
 
-    // A vein wanders gently across the tile, sometimes splitting off a thinner branch. Each is
-    // drawn as a soft blurred halo with a crisp core on top.
+    // A vein wanders gently across the tile, sometimes splitting off a thinner branch. Each is drawn as a soft blurred halo with a crisp core on top.
     const trace = (x, y, angle, steps) => {
         const points = [[x, y]]
         for(let i = 0; i < steps; i++){

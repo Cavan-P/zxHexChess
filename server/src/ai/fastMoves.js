@@ -1,12 +1,6 @@
-// A table-driven move generator for the engine's search.
-//
-// moves.js is written for clarity: each step along a line builds a "q,r,s" string key and looks it
-// up. That's fine for checking a player's move, but a search makes millions of these calls and
-// spent ~75% of its time there. This generator precomputes, once, every cell's neighbours in each
-// direction, knight jumps and pawn steps - all derived from moves.js itself - and then just walks
-// arrays. It produces exactly the same moves as moves.generateLegalMoves (pseudo-legal: it does not
-// check whether the mover's own king is left in check); test/engine.test.js checks that on
-// thousands of random positions.
+/* A table-driven move generator for the engine's search.
+
+   moves.js is written for clarity: each step along a line builds a "q,r,s" string key and looks it up. That's fine for checking a player's move, but a search makes millions of these calls and spent ~75% of its time there. This generator precomputes, once, every cell's neighbours in each direction, knight jumps and pawn steps - all derived from moves.js itself - and then just walks arrays. It produces exactly the same moves as moves.generateLegalMoves (pseudo-legal: it does not check whether the mover's own king is left in check); test/engine.test.js checks that on thousands of random positions. */
 
 const moves = require('../game/moves')
 const { coordToIndex, NUM_CELLS, pawnStartCells, parseFen, boardToFen, generateLegalMoves } = moves
@@ -104,9 +98,7 @@ const fastMoves = (board, i, color, enPassant) => {
     }
 }
 
-// Every cell piece `i` (of `color`) attacks or guards, treating all other pieces as capturable -
-// i.e. fastMoves on a board where every piece is "neutral", without building that board.
-// Calls visit(target) for each cell.
+// Every cell piece `i` (of `color`) attacks or guards, treating all other pieces as capturable - i.e. fastMoves on a board where every piece is "neutral", without building that board. Calls visit(target) for each cell.
 const forEachCover = (board, i, color, enPassant, visit) => {
     const piece = board[i].piece
     switch(piece.toLowerCase()){

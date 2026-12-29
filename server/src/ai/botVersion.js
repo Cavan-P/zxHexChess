@@ -5,8 +5,7 @@ const botManager = require('./botManager')
 
 const AI_DIR = __dirname
 
-// Relative files a source file requires that live under src/ai - the bot's own "brain" code (engine,
-// heuristics, ...). The rules in src/game are left out: a rules bugfix shouldn't throw away every game.
+// Relative files a source file requires that live under src/ai - the bot's own "brain" code (engine, heuristics, ...). The rules in src/game are left out: a rules bugfix shouldn't throw away every game.
 const aiDeps = (file, seen = new Set()) => {
     if(seen.has(file)) return seen
     seen.add(file)
@@ -20,13 +19,9 @@ const aiDeps = (file, seen = new Set()) => {
     return seen
 }
 
-// A short hash of a bot's file plus all the src/ai code it runs on. Two games with the same version
-// were played by identical code, so ratings can safely pool them; change the bot (or the engine
-// under it) and it becomes a new version whose old games no longer count.
-//
-// The engine itself (engine.js and the fastMoves.js / linearEval.js under it) counts by its ENGINE_VERSION number rather
-// than its contents: speed-ups that verifiably give identical results (test/searchBaseline.test.js)
-// leave the number alone, so they don't make every engine bot a "new version".
+/* A short hash of a bot's file plus all the src/ai code it runs on. Two games with the same version were played by identical code, so ratings can safely pool them; change the bot (or the engine under it) and it becomes a new version whose old games no longer count.
+
+   The engine itself (engine.js and the fastMoves.js / linearEval.js under it) counts by its ENGINE_VERSION number rather than its contents: speed-ups that verifiably give identical results (test/searchBaseline.test.js) leave the number alone, so they don't make every engine bot a "new version". */
 const ENGINE_FILES = new Set(['engine.js', 'fastMoves.js', 'linearEval.js'])
 const fileContent = f => {
     const rel = path.relative(AI_DIR, f)
